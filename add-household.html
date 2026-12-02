@@ -15,7 +15,10 @@
     .form-field input:focus, .form-field select:focus { outline: none; border-color: var(--maroon); }
     .form-field input.error, .form-field select.error { border-color: var(--red); }
     .error-text { color: var(--red); font-size: 11px; margin-top: -4px; }
+    
+    /* Restored the banner styling exactly as it was */
     .duplicate-banner { background: #FEF3C7; border: 1px solid #FCD34D; padding: 12px 16px; border-radius: 6px; display: none; justify-content: space-between; align-items: center; margin-bottom: 24px; font-size: 13px; color: #92400E; }
+    
     .members-table { width: 100%; font-size: 12px; margin-top: 12px; }
     .members-table th { text-align: left; padding: 8px 12px; background: var(--cream); color: var(--text-muted); font-size: 10px; }
     .members-table td { padding: 12px; border-bottom: 1px solid var(--border); }
@@ -47,6 +50,7 @@
       </nav>
     </div>
   </aside>
+  
   <main class="main-content">
     <header class="topbar">
       <div class="topbar-left">
@@ -58,6 +62,7 @@
         <div class="user-profile"><div class="user-info"><div class="user-name">Loading...</div><div class="user-role">Loading...</div></div></div>
       </div>
     </header>
+    
     <div class="page-header">
       <div>
         <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase;">Household records / <span id="mode-label">New record</span></div>
@@ -66,22 +71,26 @@
       </div>
       <div style="font-size: 12px; color: var(--text-muted);">* Required fields</div>
     </div>
+    
     <div class="page-body">
+      
+      <!-- DUPLICATE BANNER RESTORED TO TOP -->
+      <div class="duplicate-banner" id="duplicate-warning">
+        <div>
+          <strong>Possible duplicate found</strong><br>
+          <span style="font-size: 11px;" id="dupe-details">Loading...</span><br>
+          <span style="font-size: 10px; color: #92400E;">Compare the existing record before creating another household.</span>
+        </div>
+        <button class="btn btn-secondary" style="background: transparent; border-color: #92400E; color: #92400E; padding: 4px 12px; font-size: 11px;">Compare →</button>
+      </div>
+
       <div class="form-grid">
+        <!-- LEFT COLUMN -->
         <div style="display: flex; flex-direction: column; gap: 24px;">
+          
           <div class="card">
             <h3 style="font-size: 15px; margin-bottom: 20px;">Household information</h3>
             
-            <!-- DYNAMIC DUPLICATE BANNER -->
-            <div class="duplicate-banner" id="duplicate-warning">
-              <div>
-                <strong>Possible duplicate found</strong><br>
-                <span style="font-size: 11px;" id="dupe-details">Loading...</span><br>
-                <span style="font-size: 10px; color: #92400E;">Compare the existing record before creating another household.</span>
-              </div>
-              <button class="btn btn-secondary" style="background: transparent; border-color: #92400E; color: #92400E; padding: 4px 12px; font-size: 11px;">Compare →</button>
-            </div>
-
             <div class="form-row">
               <div class="form-field">
                 <label>Household head <span>*</span></label>
@@ -92,30 +101,71 @@
                 <input type="text" id="new-contact" placeholder="+63 9XX XXX XXXX" oninput="checkDuplicates()">
               </div>
             </div>
+
             <div class="form-row">
-              <div class="form-field"><label>Barangay <span>*</span></label><select id="new-barangay"><option>San Miguel</option><option>Tibanga</option><option>Saray</option></select></div>
-              <div class="form-field"><label>Purok <span>*</span></label><select id="new-purok"><option value="">Select purok...</option><option>Purok 1</option><option>Purok 2</option><option>Purok 3</option><option>Purok 4</option><option>Purok 5</option></select><div class="error-text" id="purok-error" style="display: none;">Select a purok. This field is required.</div></div>
+              <div class="form-field">
+                <label>Barangay <span>*</span></label>
+                <select id="new-barangay"><option>San Miguel</option><option>Tibanga</option><option>Saray</option></select>
+              </div>
+              <div class="form-field">
+                <label>Purok <span>*</span></label>
+                <select id="new-purok">
+                  <option value="">Select purok...</option>
+                  <option>Purok 1</option><option>Purok 2</option><option>Purok 3</option><option>Purok 4</option><option>Purok 5</option>
+                </select>
+                <div class="error-text" id="purok-error" style="display: none;">Select a purok. This field is required.</div>
+              </div>
             </div>
-            <div class="form-row"><div class="form-field" style="grid-column: span 2;"><label>Household address <span>*</span></label><input type="text" id="new-address" placeholder="e.g. 18 Riverside Street" oninput="checkDuplicates()"></div></div>
+
+            <div class="form-row">
+              <div class="form-field" style="grid-column: span 2;">
+                <label>Household address <span>*</span></label>
+                <input type="text" id="new-address" placeholder="e.g. 18 Riverside Street" oninput="checkDuplicates()">
+              </div>
+            </div>
+
             <div class="form-row" style="margin-bottom: 0;">
-              <div class="form-field"><label>Collection method <span>*</span></label><select><option>House visit</option><option>Phone interview</option></select></div>
-              <div class="form-field"><label>Date collected <span>*</span></label><input type="date" value="2026-10-24"></div>
+              <div class="form-field">
+                <label>Collection method <span>*</span></label>
+                <select><option>House visit</option><option>Phone interview</option></select>
+              </div>
+              <div class="form-field">
+                <label>Date collected <span>*</span></label>
+                <input type="date" value="2026-10-24">
+              </div>
             </div>
           </div>
+
           <div class="bottom-bar">
-            <div style="font-size: 11px; color: var(--text-muted);">Collected by: A. Reyes<br>Entered by: Barangay encoder</div>
+            <div style="font-size: 11px; color: var(--text-muted);">
+              Collected by: A. Reyes<br>Entered by: Barangay encoder
+            </div>
             <div style="display: flex; gap: 12px;">
               <button class="btn btn-secondary" onclick="window.location.href='records.html'">Cancel</button>
               <button class="btn btn-primary" id="save-btn" onclick="saveHousehold()">Save as Unverified</button>
             </div>
           </div>
+
         </div>
+
+        <!-- RIGHT COLUMN -->
         <div style="display: flex; flex-direction: column; gap: 24px;">
           <div class="card">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;"><h3 style="font-size: 15px;">Household members</h3><span style="font-size: 11px; color: var(--text-muted);">3 residents · Fictional sample</span></div>
-            <table class="members-table"><thead><tr><th>Name</th><th>Age</th><th>Category</th><th>Action</th></tr></thead><tbody><tr><td>Ana Cruz</td><td>34</td><td>Household head</td><td><a href="#" onclick="alert('Member editing will be available in the full system.'); return false;" style="color: var(--red); font-weight: 600;">Edit</a></td></tr><tr><td>Leo Cruz</td><td>8</td><td>Child</td><td><a href="#" onclick="alert('Member editing will be available in the full system.'); return false;" style="color: var(--red); font-weight: 600;">Edit</a></td></tr><tr><td>Nico Cruz</td><td>5</td><td>Child</td><td><a href="#" onclick="alert('Member editing will be available in the full system.'); return false;" style="color: var(--red); font-weight: 600;">Edit</a></td></tr></tbody></table>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+              <h3 style="font-size: 15px;">Household members</h3>
+              <span style="font-size: 11px; color: var(--text-muted);">3 residents · Fictional sample</span>
+            </div>
+            <table class="members-table">
+              <thead><tr><th>Name</th><th>Age</th><th>Category</th><th>Action</th></tr></thead>
+              <tbody>
+                <tr><td>Ana Cruz</td><td>34</td><td>Household head</td><td><a href="#" onclick="alert('Member editing will be available in the full system.'); return false;" style="color: var(--red); font-weight: 600;">Edit</a></td></tr>
+                <tr><td>Leo Cruz</td><td>8</td><td>Child</td><td><a href="#" onclick="alert('Member editing will be available in the full system.'); return false;" style="color: var(--red); font-weight: 600;">Edit</a></td></tr>
+                <tr><td>Nico Cruz</td><td>5</td><td>Child</td><td><a href="#" onclick="alert('Member editing will be available in the full system.'); return false;" style="color: var(--red); font-weight: 600;">Edit</a></td></tr>
+              </tbody>
+            </table>
             <button class="btn btn-secondary" style="width: 100%; margin-top: 16px; justify-content: center;">+ Add household member</button>
           </div>
+
           <div class="checklist-card" style="background: #FFFDF5; border-color: #FCD34D;">
             <h3 style="color: var(--maroon); margin-bottom: 20px; font-size: 15px;">Before you submit</h3>
             <div class="checklist-item" style="color: #92400E;"><div class="checklist-number">01</div><div><strong>Complete required information</strong> Fill in all fields marked with an asterisk.</div></div>
@@ -162,7 +212,6 @@
       }
     });
 
-    // DYNAMIC DUPLICATE CHECKER
     function checkDuplicates() {
       const headVal = document.getElementById('new-head').value.trim().toLowerCase();
       const contactVal = document.getElementById('new-contact').value.trim();
@@ -170,7 +219,6 @@
       const banner = document.getElementById('duplicate-warning');
       const details = document.getElementById('dupe-details');
 
-      // Don't check if fields are empty
       if (!headVal && !contactVal) {
         banner.style.display = 'none';
         return;
@@ -183,15 +231,13 @@
 
       let duplicateFound = null;
       for (const key in db) {
-        // Skip checking against the record you are currently editing
         if (isEditMode && key === editingId) continue;
-
         const record = db[key];
+        
         const recHead = (record.head || '').trim().toLowerCase();
         const recContact = (record.contact || '').trim();
         const recAddress = (record.address || '').trim().toLowerCase();
 
-        // Check exact name OR exact contact number OR exact address
         if (
           (headVal && recHead === headVal) || 
           (contactVal && recContact === contactVal) ||
@@ -204,7 +250,7 @@
 
       if (duplicateFound) {
         banner.style.display = 'flex';
-        details.innerHTML = `<strong>${duplicateFound.head}</strong> · ${duplicateFound.id} · ${duplicateFound.address}<br>`;
+        details.innerHTML = `<strong>${duplicateFound.head}</strong> · ${duplicateFound.id} · ${duplicateFound.address}`;
       } else {
         banner.style.display = 'none';
       }
