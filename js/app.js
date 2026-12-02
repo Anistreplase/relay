@@ -101,6 +101,49 @@ function canDeleteHouseholdRecord(hh) {
   return status !== 'Verified';
 }
 
+// -----------------------------------------
+// DUPLICATE RULE
+// -----------------------------------------
+// A household is a duplicate ONLY when BOTH are true:
+//   1. the household head name is the same, and
+//   2. the list of member names is exactly the same (order, capitals and
+//      extra spaces do not matter).
+// Same surname with different family members is NOT a duplicate.
+// Address and purok are ignored on purpose.
+function normalizeNameKey(value) {
+  return String(value ?? '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')  // strip accents (Niño -> Nino)
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')                       // drop punctuation
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function normalizedMemberKeys(memberNames) {
+  return (memberNames || [])
+    .map(normalizeNameKey)
+    .filter(Boolean)
+    .sort();
+}
+
+function findExactDuplicateHouseholds(head, memberNames, excludeId) {
+  const headKey = normalizeNameKey(head);
+  const wanted = normalizedMemberKeys(memberNames);
+  if (!headKey || wanted.length === 0) return []; // nothing to compare yet
+
+  const pool = typeof households !== 'undefined' ? getScopedHouseholds(households) : [];
+  return pool.filter(other => {
+    if (!other || (excludeId && other.id === excludeId)) return false;
+    if (normalizeNameKey(other.head) !== headKey) return false;
+
+    const otherMembers = normalizedMemberKeys(
+      Array.isArray(other.members) ? other.members.map(m => m && m.name) : []
+    );
+    return otherMembers.length === wanted.length &&
+           otherMembers.every((name, i) => name === wanted[i]);
+  });
+}
+
 function inferWorkspaceFromEmail(email) {
   const e = String(email || '').toLowerCase();
   if (e.includes('tibanga')) return 'Barangay Tibanga';
