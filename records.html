@@ -124,22 +124,12 @@
     let allHouseholds = [], currentTab = 'All';
 
     function loadData() {
-      allHouseholds = [];
-      const deletedStatic = JSON.parse(localStorage.getItem('deleted_static_households')) || [];
-      
-      for (const key in households) {
-        if (!deletedStatic.includes(key) && (userRole === 'Admin' || households[key].barangay === userWorkspace.replace('Barangay ', ''))) {
-          allHouseholds.push(households[key]);
-        }
-      }
-      
-      const custom = JSON.parse(localStorage.getItem('custom_households')) || {};
-      for (const key in custom) {
-        if (userRole === 'Admin' || custom[key].barangay === userWorkspace.replace('Barangay ', '')) {
-          allHouseholds.push(custom[key]);
-        }
-      }
-      
+      // Shared helper: sample + saved households, no duplicates, deleted ones hidden
+      const wanted = userWorkspace.replace('Barangay ', '');
+      allHouseholds = getAllActiveHouseholds(households).filter(hh =>
+        userRole === 'Admin' && userWorkspace === 'City-Wide Administration' ? true : hh.barangay === wanted
+      );
+
       allHouseholds.forEach(hh => { 
         hh.status = localStorage.getItem(`record_${hh.id}`) || "Unverified"; 
       });
@@ -220,21 +210,7 @@
     }
 
     function deleteRecord(id) {
-      if (confirm("Are you sure you want to delete this household record? This action cannot be undone.")) {
-        let custom = JSON.parse(localStorage.getItem('custom_households')) || {};
-        
-        if (custom[id]) {
-          delete custom[id];
-          localStorage.setItem('custom_households', JSON.stringify(custom));
-        } else {
-          let deletedStatic = JSON.parse(localStorage.getItem('deleted_static_households')) || [];
-          if (!deletedStatic.includes(id)) deletedStatic.push(id);
-          localStorage.setItem('deleted_static_households', JSON.stringify(deletedStatic));
-        }
-        
-        localStorage.removeItem(`record_${id}`);
-        loadData();
-      }
+      deleteHouseholdRecord(id, loadData);
     }
 
     document.addEventListener('DOMContentLoaded', loadData);
