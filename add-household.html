@@ -73,7 +73,8 @@
         <div class="search-bar"><span>🔍</span> Search households, puroks, records...</div>
       </div>
       <div class="topbar-right">
-       <span>🔔</span>
+        <!-- DEMO WORKSPACE BADGE IS COMPLETELY GONE FROM HERE -->
+        <span>🔔</span>
         <div class="user-profile"><div class="user-info"><div class="user-name">Loading...</div><div class="user-role">Loading...</div></div></div>
       </div>
     </header>
@@ -601,7 +602,7 @@
       }
     }
 
-    // --- UPDATED EXACT DUPLICATE MATCHING LOGIC (Head + Members match, IGNORE address) ---
+    // --- EXACT DUPLICATE MATCHING LOGIC (Head + Members match, IGNORE address) ---
     function checkPotentialDuplicatesWhileTyping() {
       const warnEl = document.getElementById('hh-dup-warning'); if (!warnEl) return;
       const headRaw = (document.getElementById('hh-head')?.value || '').trim().toLowerCase();
