@@ -12,11 +12,22 @@
     .tab.active { color: var(--maroon); border-bottom-color: var(--maroon); }
     .tab .count { background: var(--cream); padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600; }
     .tab.active .count { background: var(--maroon); color: var(--white); }
+    
     .filters-row { display: flex; gap: 12px; margin-bottom: 24px; }
     .filter-input { background: var(--white); border: 1px solid var(--border); border-radius: 6px; padding: 10px 16px; font-size: 13px; color: var(--text-main); }
     .filter-input:focus { outline: none; border-color: var(--maroon); }
     .search-input { flex-grow: 1; }
+    
     .pagination { display: flex; justify-content: space-between; align-items: center; padding-top: 20px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-muted); }
+    
+    /* Custom Table Action Buttons */
+    .action-btn-group { display: flex; gap: 6px; }
+    .btn-action { padding: 6px 10px; border-radius: 4px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid transparent; background: var(--white); }
+    .btn-action.review { border-color: var(--border); color: var(--text-main); }
+    .btn-action.edit { border-color: var(--border); color: var(--text-main); }
+    .btn-action.delete { border-color: #FCA5A5; color: #991B1B; background: #FEE2E2; }
+    .btn-action:hover { background: var(--cream); }
+    .btn-action.delete:hover { background: #FECACA; }
   </style>
 </head>
 <body>
@@ -55,10 +66,11 @@
     </header>
     
     <div class="page-header">
-      <div><h1>Household records</h1><p>Collect, maintain and verify household information across 5 puroks.</p></div>
+      <div><h1>Household records</h1><p>Search, filter, import, resolve duplicates, and manage household records across your active workspace.</p></div>
       <div style="display: flex; gap: 12px;">
-        <button class="btn btn-secondary btn-export-action">Export permitted records</button>
-        <button class="btn btn-primary" onclick="window.location.href='add-household.html'">Add household</button>
+        <button class="btn btn-secondary" onclick="alert('Duplicates feature coming soon.')">Duplicates ( 0 )</button>
+        <button class="btn btn-secondary" onclick="alert('Import records feature coming soon.')">Import records</button>
+        <button class="btn btn-primary" onclick="window.location.href='add-household.html'">+ Add household</button>
       </div>
     </div>
     
@@ -72,7 +84,7 @@
       </div>
       
       <div class="filters-row">
-        <input type="text" id="search-input" class="filter-input search-input" placeholder="Search by household head, ID, or address..." onkeyup="filterTable()">
+        <input type="text" id="search-input" class="filter-input search-input" placeholder="Search by household head, ID, purok, or address..." onkeyup="filterTable()">
         <select id="purok-filter" class="filter-input" onchange="filterTable()">
           <option value="All">All puroks</option>
           <option value="Purok 1">Purok 1</option>
@@ -89,7 +101,13 @@
         <div class="table-container">
           <table>
             <thead style="background: #F9FAFB;">
-              <tr><th style="padding-left: 24px;">Household / ID</th><th>Purok</th><th>Members</th><th>Verification status</th><th>Last updated</th><th>Action</th></tr>
+              <tr>
+                <th style="padding-left: 24px;">Household</th>
+                <th>Purok</th>
+                <th>Verification status</th>
+                <th>Last updated</th>
+                <th>Action</th>
+              </tr>
             </thead>
             <tbody id="table-body"></tbody>
           </table>
@@ -111,19 +129,26 @@
 
     function loadData() {
       allHouseholds = [];
+      // Load static
       for (const key in households) {
         if (userRole === 'Admin' || households[key].barangay === userWorkspace.replace('Barangay ', '')) {
           allHouseholds.push(households[key]);
         }
       }
+      // Load custom
       const custom = JSON.parse(localStorage.getItem('custom_households')) || {};
       for (const key in custom) {
         if (userRole === 'Admin' || custom[key].barangay === userWorkspace.replace('Barangay ', '')) {
           allHouseholds.push(custom[key]);
         }
       }
-      allHouseholds.forEach(hh => { hh.status = localStorage.getItem(`record_${hh.id}`) || "Unverified"; });
-      updateTabCounts(); filterTable();
+      
+      allHouseholds.forEach(hh => { 
+        hh.status = localStorage.getItem(`record_${hh.id}`) || "Unverified"; 
+      });
+      
+      updateTabCounts(); 
+      filterTable();
     }
 
     function updateTabCounts() {
@@ -146,7 +171,7 @@
       const purok = document.getElementById('purok-filter').value;
       
       let filtered = allHouseholds.filter(hh => {
-        const matchesSearch = hh.head.toLowerCase().includes(query) || hh.id.toLowerCase().includes(query) || hh.address.toLowerCase().includes(query);
+        const matchesSearch = hh.head.toLowerCase().includes(query) || hh.id.toLowerCase().includes(query) || (hh.address && hh.address.toLowerCase().includes(query));
         const matchesPurok = purok === "All" || (hh.purok && hh.purok.includes(purok));
         const matchesTab = currentTab === 'All' || hh.status === currentTab;
         return matchesSearch && matchesPurok && matchesTab;
@@ -160,7 +185,7 @@
       tbody.innerHTML = '';
       
       if (data.length === 0) { 
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:20px;">No records found.</td></tr>'; 
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:20px;">No records found.</td></tr>'; 
         document.getElementById('showing-text').textContent = `Showing 0 of 0 households`; 
         document.getElementById('row-count').textContent = `0 households`; 
         return; 
@@ -172,28 +197,83 @@
         if (hh.status === "Needs Correction") pillClass = "pill-needs"; 
         if (hh.status === "Unable to Verify") pillClass = "pill-unable";
         
-        // We pass the ID to the add-household.html to trigger edit mode!
-        let actionBtn = '';
-        if (hh.status === 'Needs Correction') {
-          actionBtn = `<button class="btn btn-secondary" style="padding:6px 12px; font-size:12px;" onclick="window.location.href='add-household.html?id=${hh.id}'">Edit</button>`;
-        } else {
-          actionBtn = `<button class="btn btn-secondary btn-verify-action" style="padding:6px 12px; font-size:12px;" data-id="${hh.id}">View →</button>`;
-        }
+        // Format date (static for now based on mockup)
+        const dateStr = "2026-11-26";
 
         tbody.innerHTML += `
           <tr>
-            <td style="padding-left:24px;"><strong>${hh.head} household</strong><br><span style="color:var(--text-muted); font-size:11px;">${hh.id} · ${hh.head}</span></td>
-            <td>${hh.purok ? hh.purok.split(',')[0] : 'N/A'}</td>
-            <td>${hh.members ? hh.members.length : 0}</td>
+            <td style="padding-left:24px;">
+              <strong>${hh.head} household</strong><br>
+              <span style="color:var(--text-muted); font-size:11px;">${hh.id} · ${hh.head}</span>
+            </td>
+            <td>${hh.purok || 'N/A'}</td>
             <td><span class="pill ${pillClass}">${hh.status}</span></td>
-            <td>24 Oct 2026</td>
-            <td>${actionBtn}</td>
+            <td>${dateStr}</td>
+            <td>
+              <div class="action-btn-group">
+                <button class="btn-action review" onclick="localStorage.setItem('selected_household', '${hh.id}'); window.location.href='review.html'">Review</button>
+                <button class="btn-action edit" onclick="window.location.href='add-household.html?id=${hh.id}'">Edit</button>
+                <button class="btn-action delete" onclick="deleteRecord('${hh.id}')">Delete</button>
+              </div>
+            </td>
           </tr>
         `;
       });
       
       document.getElementById('showing-text').textContent = `Showing 1-${data.length} of ${data.length} households`;
       document.getElementById('row-count').textContent = `${data.length} households`;
+    }
+
+    // Function to handle the delete button
+    function deleteRecord(id) {
+      if (confirm("Are you sure you want to delete this household record? This action cannot be undone.")) {
+        let custom = JSON.parse(localStorage.getItem('custom_households')) || {};
+        
+        // If it's in custom storage, delete it
+        if (custom[id]) {
+          delete custom[id];
+          localStorage.setItem('custom_households', JSON.stringify(custom));
+        } else {
+          // If it's a static record, we can't truly delete it from database.js, 
+          // so we can hide it using a deleted list.
+          let deletedStatic = JSON.parse(localStorage.getItem('deleted_static_households')) || [];
+          if (!deletedStatic.includes(id)) deletedStatic.push(id);
+          localStorage.setItem('deleted_static_households', JSON.stringify(deletedStatic));
+        }
+        
+        // Remove its status
+        localStorage.removeItem(`record_${id}`);
+        
+        // Reload the data
+        loadData();
+      }
+    }
+
+    // Override loadData to filter out deleted static records
+    const originalLoadData = loadData;
+    loadData = function() {
+      allHouseholds = [];
+      const deletedStatic = JSON.parse(localStorage.getItem('deleted_static_households')) || [];
+      
+      for (const key in households) {
+        if (!deletedStatic.includes(key) && (userRole === 'Admin' || households[key].barangay === userWorkspace.replace('Barangay ', ''))) {
+          allHouseholds.push(households[key]);
+        }
+      }
+      
+      const custom = JSON.parse(localStorage.getItem('custom_households')) || {};
+      for (const key in custom) {
+        if (userRole === 'Admin' || custom[key].barangay === userWorkspace.replace('Barangay ', '')) {
+          allHouseholds.push(custom[key]);
+        }
+      }
+      
+      allHouseholds.forEach(hh => { 
+        hh.status = localStorage.getItem(`record_${hh.id}`) || "Unverified"; 
+      });
+      
+      updateTabCounts(); 
+      filterTable();
     }
 
     document.addEventListener('DOMContentLoaded', loadData);
