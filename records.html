@@ -3,26 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Relay - Add / Edit Household</title>
+  <title>Relay - Household Records</title>
   <link rel="stylesheet" href="css/style.css">
   <style>
-    .form-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; }
-    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
-    .form-field { display: flex; flex-direction: column; gap: 8px; }
-    .form-field label { font-size: 12px; font-weight: 600; color: var(--text-main); }
-    .form-field label span { color: var(--red); }
-    .form-field input, .form-field select { padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; font-family: inherit; }
-    .form-field input:focus, .form-field select:focus { outline: none; border-color: var(--maroon); }
-    .form-field input.error, .form-field select.error { border-color: var(--red); }
-    .error-text { color: var(--red); font-size: 11px; margin-top: -4px; }
-    .duplicate-banner { background: #FEF3C7; border: 1px solid #FCD34D; padding: 12px 16px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; font-size: 13px; color: #92400E; }
-    .members-table { width: 100%; font-size: 12px; margin-top: 12px; }
-    .members-table th { text-align: left; padding: 8px 12px; background: var(--cream); color: var(--text-muted); font-size: 10px; }
-    .members-table td { padding: 12px; border-bottom: 1px solid var(--border); }
-    .checklist-card { background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 24px; height: fit-content; }
-    .checklist-item { display: flex; gap: 12px; font-size: 12px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.4; }
-    .checklist-number { background: var(--yellow); color: var(--maroon); width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0; }
-    .bottom-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border); }
+    .tabs-container { display: flex; gap: 24px; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+    .tab { padding: 12px 0; font-size: 14px; font-weight: 600; color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; display: flex; align-items: center; gap: 8px; }
+    .tab:hover { color: var(--text-main); }
+    .tab.active { color: var(--maroon); border-bottom-color: var(--maroon); }
+    .tab .count { background: var(--cream); padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600; }
+    .tab.active .count { background: var(--maroon); color: var(--white); }
+    .filters-row { display: flex; gap: 12px; margin-bottom: 24px; }
+    .filter-input { background: var(--white); border: 1px solid var(--border); border-radius: 6px; padding: 10px 16px; font-size: 13px; color: var(--text-main); }
+    .filter-input:focus { outline: none; border-color: var(--maroon); }
+    .search-input { flex-grow: 1; }
+    .pagination { display: flex; justify-content: space-between; align-items: center; padding-top: 20px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-muted); }
   </style>
 </head>
 <body>
@@ -47,10 +41,11 @@
       </nav>
     </div>
   </aside>
+  
   <main class="main-content">
     <header class="topbar">
       <div class="topbar-left">
-        <div class="workspace-selector"><select id="workspace-selector" style="border:none; background:transparent; font-weight:600; font-size:14px; cursor:pointer;"><option>Barangay San Miguel</option></select></div>
+        <div class="workspace-selector"><select id="workspace-selector" style="border:none; background:transparent; font-weight:600; font-size:14px; cursor:pointer;"><option>City-Wide Administration</option></select></div>
         <div class="search-bar"><span>🔍</span> Search households, puroks, records...</div>
       </div>
       <div class="topbar-right">
@@ -58,56 +53,50 @@
         <div class="user-profile"><div class="user-info"><div class="user-name">Loading...</div><div class="user-role">Loading...</div></div></div>
       </div>
     </header>
+    
     <div class="page-header">
-      <div>
-        <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase;">Household records / <span id="mode-label">New record</span></div>
-        <h1 id="page-title">Add household</h1>
-        <p id="page-subtitle">Record information from a house visit or scheduled update.</p>
+      <div><h1>Household records</h1><p>Collect, maintain and verify household information across 5 puroks.</p></div>
+      <div style="display: flex; gap: 12px;">
+        <button class="btn btn-secondary btn-export-action">Export permitted records</button>
+        <button class="btn btn-primary" onclick="window.location.href='add-household.html'">Add household</button>
       </div>
-      <div style="font-size: 12px; color: var(--text-muted);">* Required fields</div>
     </div>
+    
     <div class="page-body">
-      <div class="form-grid">
-        <div style="display: flex; flex-direction: column; gap: 24px;">
-          <div class="card">
-            <h3 style="font-size: 15px; margin-bottom: 20px;">Household information</h3>
-            <div class="duplicate-banner" id="duplicate-warning" style="display: none;">
-              <div><strong>Possible duplicate found</strong><br><span style="font-size: 11px;">Ana Cruz · HH-SM-0418 · 18 Riverside Street<br>Compare the existing record before creating another household.</span></div>
-              <button class="btn btn-secondary" style="background: transparent; border-color: #92400E; color: #92400E; padding: 4px 12px; font-size: 11px;">Compare →</button>
-            </div>
-            <div class="form-row">
-              <div class="form-field"><label>Household head <span>*</span></label><input type="text" id="new-head" placeholder="e.g. Ana Cruz"></div>
-              <div class="form-field"><label>Contact number <span>*</span></label><input type="text" id="new-contact" placeholder="+63 9XX XXX XXXX"></div>
-            </div>
-            <div class="form-row">
-              <div class="form-field"><label>Barangay <span>*</span></label><select id="new-barangay"><option>San Miguel</option><option>Tibanga</option><option>Saray</option></select></div>
-              <div class="form-field"><label>Purok <span>*</span></label><select id="new-purok"><option value="">Select purok...</option><option>Purok 1</option><option>Purok 2</option><option>Purok 3</option><option>Purok 4</option><option>Purok 5</option></select><div class="error-text" id="purok-error" style="display: none;">Select a purok. This field is required.</div></div>
-            </div>
-            <div class="form-row"><div class="form-field" style="grid-column: span 2;"><label>Household address <span>*</span></label><input type="text" id="new-address" placeholder="e.g. 18 Riverside Street"></div></div>
-            <div class="form-row" style="margin-bottom: 0;">
-              <div class="form-field"><label>Collection method <span>*</span></label><select><option>House visit</option><option>Phone interview</option></select></div>
-              <div class="form-field"><label>Date collected <span>*</span></label><input type="date" value="2026-10-24"></div>
-            </div>
-          </div>
-          <div class="bottom-bar">
-            <div style="font-size: 11px; color: var(--text-muted);">Collected by: A. Reyes<br>Entered by: Barangay encoder</div>
-            <div style="display: flex; gap: 12px;">
-              <button class="btn btn-secondary" onclick="window.location.href='records.html'">Cancel</button>
-              <button class="btn btn-primary" id="save-btn" onclick="saveHousehold()">Save as Unverified</button>
-            </div>
-          </div>
+      <div class="tabs-container">
+        <div class="tab active" onclick="changeTab('All', this)">All records <span class="count" id="count-all">0</span></div>
+        <div class="tab" onclick="changeTab('Verified', this)">Verified <span class="count" id="count-verified">0</span></div>
+        <div class="tab" onclick="changeTab('Unverified', this)">Unverified <span class="count" id="count-unverified">0</span></div>
+        <div class="tab" onclick="changeTab('Needs Correction', this)">Needs Correction <span class="count" id="count-needs">0</span></div>
+        <div class="tab" onclick="changeTab('Unable to Verify', this)">Unable to Verify <span class="count" id="count-unable">0</span></div>
+      </div>
+      
+      <div class="filters-row">
+        <input type="text" id="search-input" class="filter-input search-input" placeholder="Search by household head, ID, or address..." onkeyup="filterTable()">
+        <select id="purok-filter" class="filter-input" onchange="filterTable()">
+          <option value="All">All puroks</option>
+          <option value="Purok 1">Purok 1</option>
+          <option value="Purok 2">Purok 2</option>
+          <option value="Purok 3">Purok 3</option>
+          <option value="Purok 4">Purok 4</option>
+          <option value="Purok 5">Purok 5</option>
+        </select>
+      </div>
+      
+      <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px; text-align: right;" id="row-count">0 households</div>
+      
+      <div class="card" style="padding: 0; overflow: hidden;">
+        <div class="table-container">
+          <table>
+            <thead style="background: #F9FAFB;">
+              <tr><th style="padding-left: 24px;">Household / ID</th><th>Purok</th><th>Members</th><th>Verification status</th><th>Last updated</th><th>Action</th></tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+          </table>
         </div>
-        <div style="display: flex; flex-direction: column; gap: 24px;">
-          <div class="card">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;"><h3 style="font-size: 15px;">Household members</h3><span style="font-size: 11px; color: var(--text-muted);">3 residents · Fictional sample</span></div>
-            <table class="members-table"><thead><tr><th>Name</th><th>Age</th><th>Category</th><th>Action</th></tr></thead><tbody><tr><td>Ana Cruz</td><td>34</td><td>Household head</td><td><a href="#" onclick="alert('Member editing will be available in the full system.'); return false;" style="color: var(--red); font-weight: 600;">Edit</a></td></tr><tr><td>Leo Cruz</td><td>8</td><td>Child</td><td><a href="#" onclick="alert('Member editing will be available in the full system.'); return false;" style="color: var(--red); font-weight: 600;">Edit</a></td></tr><tr><td>Nico Cruz</td><td>5</td><td>Child</td><td><a href="#" onclick="alert('Member editing will be available in the full system.'); return false;" style="color: var(--red); font-weight: 600;">Edit</a></td></tr></tbody></table>
-            <button class="btn btn-secondary" style="width: 100%; margin-top: 16px; justify-content: center;">+ Add household member</button>
-          </div>
-          <div class="checklist-card" style="background: #FFFDF5; border-color: #FCD34D;">
-            <h3 style="color: var(--maroon); margin-bottom: 20px; font-size: 15px;">Before you submit</h3>
-            <div class="checklist-item" style="color: #92400E;"><div class="checklist-number">01</div><div><strong>Complete required information</strong> Fill in all fields marked with an asterisk.</div></div>
-            <div class="checklist-item" style="color: #92400E;"><div class="checklist-number">02</div><div><strong>Check the duplicate database</strong> Review existing records to avoid creating a duplicate household.</div></div>
-            <div class="checklist-item" style="color: #92400E;"><div class="checklist-number">03</div><div><strong>Save the record as Unverified</strong> All new records start as Unverified until a DRRM official reviews them.</div></div>
+        <div style="padding: 16px 24px; background: #F9FAFB;">
+          <div class="pagination" style="border-top: none; padding-top: 0;">
+            <span id="showing-text">Showing 0 of 0 households</span>
           </div>
         </div>
       </div>
@@ -116,102 +105,98 @@
 
   <script src="js/database.js"></script>
   <script>
-    let isEditMode = false;
-    let editingId = null;
+    let userRole = localStorage.getItem('relay-role') || 'Barangay Official';
+    let userWorkspace = localStorage.getItem('relay-workspace') || 'Barangay San Miguel';
+    let allHouseholds = [], currentTab = 'All';
 
-    document.addEventListener('DOMContentLoaded', () => {
-      editingId = localStorage.getItem('edit_household_id');
-      
-      if (editingId) {
-        // EDIT MODE
-        isEditMode = true;
-        document.getElementById('page-title').textContent = 'Edit household';
-        document.getElementById('page-subtitle').textContent = 'Update the existing record for this household.';
-        document.getElementById('mode-label').textContent = 'Edit record';
-        document.getElementById('save-btn').textContent = 'Save changes (Unverified)';
-        document.getElementById('duplicate-warning').style.display = 'none';
-
-        // Find the household
-        let db = {};
-        for (const key in households) db[key] = households[key];
-        const custom = JSON.parse(localStorage.getItem('custom_households')) || {};
-        for (const key in custom) db[key] = custom[key];
-
-        const record = db[editingId];
-        if (record) {
-          document.getElementById('new-head').value = record.head;
-          document.getElementById('new-contact').value = record.contact;
-          document.getElementById('new-address').value = record.address;
-          
-          // Extract barangay and purok
-          const brgy = record.barangay || 'San Miguel';
-          document.getElementById('new-barangay').value = brgy;
-          
-          const purokStr = record.purok.split(',')[0]; // e.g. "Purok 2"
-          document.getElementById('new-purok').value = purokStr;
+    function loadData() {
+      allHouseholds = [];
+      for (const key in households) {
+        if (userRole === 'Admin' || households[key].barangay === userWorkspace.replace('Barangay ', '')) {
+          allHouseholds.push(households[key]);
         }
       }
-    });
-
-    function saveHousehold() {
-      const head = document.getElementById('new-head').value;
-      const contact = document.getElementById('new-contact').value;
-      const purok = document.getElementById('new-purok').value;
-      const address = document.getElementById('new-address').value;
-      const brgy = document.getElementById('new-barangay').value;
-      
-      const purokError = document.getElementById('purok-error');
-      const purokInput = document.getElementById('new-purok');
-
-      purokInput.classList.remove('error'); purokError.style.display = 'none';
-      if (!purok) { purokInput.classList.add('error'); purokError.style.display = 'block'; }
-      if (!head || !contact || !purok || !address) { alert("Please fill in all required fields."); return; }
-
-      let customHouseholds = JSON.parse(localStorage.getItem('custom_households')) || {};
-      
-      if (isEditMode && editingId) {
-        // Update existing record
-        let record = customHouseholds[editingId];
-        if (!record) {
-          // If it was a static record, copy it to custom so we can edit it
-          record = { ...households[editingId] };
+      const custom = JSON.parse(localStorage.getItem('custom_households')) || {};
+      for (const key in custom) {
+        if (userRole === 'Admin' || custom[key].barangay === userWorkspace.replace('Barangay ', '')) {
+          allHouseholds.push(custom[key]);
         }
-        
-        record.head = head;
-        record.contact = contact;
-        record.address = address;
-        record.purok = purok + ", Barangay " + brgy;
-        record.barangay = brgy;
-        
-        customHouseholds[editingId] = record;
-        localStorage.setItem('custom_households', JSON.stringify(customHouseholds));
-        
-        // Reset status to Unverified
-        localStorage.setItem(`record_${editingId}`, "Unverified");
-        localStorage.removeItem('edit_household_id');
-        
-        alert("Household record updated successfully.");
-        
-      } else {
-        // Create new record
-        const newId = "HH-SM-" + Math.floor(1000 + Math.random() * 9000);
-        const newRecord = { id: newId, head: head, purok: purok + ", Barangay " + brgy, address: address, contact: contact, barangay: brgy, tenure: "Owner", members: [{ name: head, age: 30, category: "Household head", needs: "None" }] };
-        
-        customHouseholds[newId] = newRecord;
-        localStorage.setItem('custom_households', JSON.stringify(customHouseholds));
-        localStorage.setItem(`record_${newId}`, "Unverified");
-        
-        alert("Household saved as Unverified!\nRecord ID: " + newId);
       }
-
-      if (!navigator.onLine) {
-        let queue = JSON.parse(localStorage.getItem('offline_queue')) || [];
-        queue.push({ action: isEditMode ? 'EDIT_HOUSEHOLD' : 'ADD_HOUSEHOLD', id: editingId || 'new', timestamp: Date.now() });
-        localStorage.setItem('offline_queue', JSON.stringify(queue));
-      }
-      
-      window.location.href = 'records.html';
+      allHouseholds.forEach(hh => { hh.status = localStorage.getItem(`record_${hh.id}`) || "Unverified"; });
+      updateTabCounts(); filterTable();
     }
+
+    function updateTabCounts() {
+      document.getElementById('count-all').textContent = allHouseholds.length;
+      document.getElementById('count-verified').textContent = allHouseholds.filter(h => h.status === 'Verified').length;
+      document.getElementById('count-unverified').textContent = allHouseholds.filter(h => h.status === 'Unverified').length;
+      document.getElementById('count-needs').textContent = allHouseholds.filter(h => h.status === 'Needs Correction').length;
+      document.getElementById('count-unable').textContent = allHouseholds.filter(h => h.status === 'Unable to Verify').length;
+    }
+
+    function changeTab(status, el) { 
+      currentTab = status; 
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active')); 
+      el.classList.add('active'); 
+      filterTable(); 
+    }
+
+    function filterTable() {
+      const query = document.getElementById('search-input').value.toLowerCase();
+      const purok = document.getElementById('purok-filter').value;
+      
+      let filtered = allHouseholds.filter(hh => {
+        const matchesSearch = hh.head.toLowerCase().includes(query) || hh.id.toLowerCase().includes(query) || hh.address.toLowerCase().includes(query);
+        const matchesPurok = purok === "All" || (hh.purok && hh.purok.includes(purok));
+        const matchesTab = currentTab === 'All' || hh.status === currentTab;
+        return matchesSearch && matchesPurok && matchesTab;
+      });
+      
+      renderTable(filtered);
+    }
+
+    function renderTable(data) {
+      const tbody = document.getElementById('table-body'); 
+      tbody.innerHTML = '';
+      
+      if (data.length === 0) { 
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:20px;">No records found.</td></tr>'; 
+        document.getElementById('showing-text').textContent = `Showing 0 of 0 households`; 
+        document.getElementById('row-count').textContent = `0 households`; 
+        return; 
+      }
+      
+      data.forEach(hh => {
+        let pillClass = "pill-unverified";
+        if (hh.status === "Verified") pillClass = "pill-verified"; 
+        if (hh.status === "Needs Correction") pillClass = "pill-needs"; 
+        if (hh.status === "Unable to Verify") pillClass = "pill-unable";
+        
+        // We pass the ID to the add-household.html to trigger edit mode!
+        let actionBtn = '';
+        if (hh.status === 'Needs Correction') {
+          actionBtn = `<button class="btn btn-secondary" style="padding:6px 12px; font-size:12px;" onclick="window.location.href='add-household.html?id=${hh.id}'">Edit</button>`;
+        } else {
+          actionBtn = `<button class="btn btn-secondary btn-verify-action" style="padding:6px 12px; font-size:12px;" data-id="${hh.id}">View →</button>`;
+        }
+
+        tbody.innerHTML += `
+          <tr>
+            <td style="padding-left:24px;"><strong>${hh.head} household</strong><br><span style="color:var(--text-muted); font-size:11px;">${hh.id} · ${hh.head}</span></td>
+            <td>${hh.purok ? hh.purok.split(',')[0] : 'N/A'}</td>
+            <td>${hh.members ? hh.members.length : 0}</td>
+            <td><span class="pill ${pillClass}">${hh.status}</span></td>
+            <td>24 Oct 2026</td>
+            <td>${actionBtn}</td>
+          </tr>
+        `;
+      });
+      
+      document.getElementById('showing-text').textContent = `Showing 1-${data.length} of ${data.length} households`;
+      document.getElementById('row-count').textContent = `${data.length} households`;
+    }
+
+    document.addEventListener('DOMContentLoaded', loadData);
   </script>
   <script src="js/app.js"></script>
 </body>
