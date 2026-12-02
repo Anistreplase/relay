@@ -151,6 +151,7 @@
               <div class="card-title">Preparedness & evacuation</div>
               <span class="forecast-pill">Forecast active</span>
             </div>
+            <div class="prep-sub">Flood preparedness · Puroks 2, 3 & 5</div>
             <div class="prep-kpis">
               <div>
                 <div class="prep-kpi-num" id="dash-prep-verified">0</div>
@@ -204,7 +205,7 @@
     <div class="modal-box" style="max-width: 650px;">
       <div class="modal-eyebrow">System Audit</div>
       <div class="modal-title">Recent Activity Log</div>
-      <div class="modal-desc">A complete history of all changes made to household records.</div>
+      <div class="modal-desc">A complete history of all changes made across the system.</div>
       
       <div id="full-audit-list" style="max-height: 400px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; padding: 16px; background: var(--white);">
         <!-- Injected by JS -->
@@ -437,7 +438,7 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       renderDashboardPage();
-      renderAuditLogs(); // Call the new audit log renderer
+      renderAuditLogs();
     });
   </script>
 </body>
