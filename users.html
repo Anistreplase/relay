@@ -243,13 +243,19 @@
 
     function toggleUserStatus(userId) {
       const list = typeof getRelayUsers === 'function' ? getRelayUsers() : [];
+      let newStatus = '';
       const updated = list.map(u => {
         if (u.id === userId) {
-          return { ...u, status: (u.status || 'Active') === 'Active' ? 'Inactive' : 'Active' };
+          newStatus = (u.status || 'Active') === 'Active' ? 'Inactive' : 'Active';
+          return { ...u, status: newStatus };
         }
         return u;
       });
       localStorage.setItem('relay_users', JSON.stringify(updated));
+
+      // NEW: Add Audit Log
+      addAuditLog('SYSTEM', 'User Account Updated', `Status for ${userId} changed to ${newStatus}.`);
+
       loadUsers();
     }
 
@@ -289,8 +295,17 @@
     function confirmDeleteUser() {
       if (!pendingDeleteUserId) return;
       const list = typeof getRelayUsers === 'function' ? getRelayUsers() : [];
+      
+      const target = list.find(u => u.id === pendingDeleteUserId);
+
       const remaining = list.filter(u => u.id !== pendingDeleteUserId);
       localStorage.setItem('relay_users', JSON.stringify(remaining));
+
+      // NEW: Add Audit Log
+      if (target) {
+        addAuditLog('SYSTEM', 'User Account Deleted', `Removed ${target.name} (${target.id}) from the system.`);
+      }
+
       cancelDeleteUser();
       loadUsers();
     }
@@ -306,8 +321,10 @@
 
       const list = typeof getRelayUsers === 'function' ? getRelayUsers() : [];
       const nextNum = String(list.length + 1).padStart(2, '0');
+      const newId = `USR-${nextNum}`;
+      
       list.push({
-        id: `USR-${nextNum}`,
+        id: newId,
         name,
         email,
         role,
@@ -318,6 +335,10 @@
       });
 
       localStorage.setItem('relay_users', JSON.stringify(list));
+
+      // NEW: Add Audit Log
+      addAuditLog('SYSTEM', 'User Account Created', `Created account for ${name} (${role}).`);
+
       document.getElementById('add-user-form').reset();
       hideModal('modal-add-user');
       loadUsers();
