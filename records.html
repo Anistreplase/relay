@@ -64,7 +64,7 @@
     <div class="page-header">
       <div><h1>Household records</h1><p>Search, filter, import, resolve duplicates, and manage household records across your active workspace.</p></div>
       <div style="display: flex; gap: 12px;">
-        <button class="btn btn-secondary" onclick="alert('Duplicates feature coming soon.')">Duplicates ( 0 )</button>
+        <button class="btn btn-secondary" id="btn-duplicates" onclick="toggleDuplicateFilter()">Duplicates ( 0 )</button>
         <button class="btn btn-secondary" onclick="alert('Import records feature coming soon.')">Import records</button>
         <button class="btn btn-primary" onclick="window.location.href='add-household.html'">+ Add household</button>
       </div>
@@ -79,6 +79,8 @@
         <div class="tab" onclick="changeTab('Unable to Verify', this)">Unable to Verify <span class="count" id="count-unable">0</span></div>
       </div>
       
+      <div id="dup-banner" style="display:none; color:#92400E; background:#FEF3C7; border:1px solid #F59E0B; padding:12px 14px; border-radius:6px; font-size:13px; margin-bottom:14px; line-height:1.5;"></div>
+
       <div class="filters-row">
         <input type="text" id="search-input" class="filter-input search-input" placeholder="Search by household head, ID, purok, or address..." onkeyup="filterTable()">
         <select id="purok-filter" class="filter-input" onchange="filterTable()">
@@ -121,7 +123,7 @@
   <script>
     let userRole = localStorage.getItem('relay-role') || 'Barangay Official';
     let userWorkspace = localStorage.getItem('relay-workspace') || 'Barangay San Miguel';
-    let allHouseholds = [], currentTab = 'All';
+    let allHouseholds = [], currentTab = 'All', dupMap = {}, showDupOnly = false;
 
     function loadData() {
       // Shared helper: sample + saved households, no duplicates, deleted ones hidden
@@ -134,7 +136,43 @@
         hh.status = localStorage.getItem(`record_${hh.id}`) || "Unverified"; 
       });
       
+      dupMap = getDuplicateMap(allHouseholds);
+      updateDuplicateUI();
       updateTabCounts(); 
+      filterTable();
+    }
+
+    function updateDuplicateUI() {
+      const groups = findDuplicateGroups(allHouseholds);
+      const btn = document.getElementById('btn-duplicates');
+      const banner = document.getElementById('dup-banner');
+      if (btn) btn.textContent = `Duplicates ( ${groups.length} )`;
+      if (!banner) return;
+
+      if (groups.length === 0) {
+        showDupOnly = false;
+        banner.style.display = 'none';
+        return;
+      }
+
+      const list = groups
+        .map(g => `<strong>${escapeAppHtml(g[0].head)} household</strong> (${g.map(x => escapeAppHtml(x.id)).join(', ')})`)
+        .join(' &nbsp;·&nbsp; ');
+      banner.style.display = 'block';
+      banner.innerHTML =
+        `<strong>⚠ ${groups.length} possible duplicate ${groups.length === 1 ? 'record' : 'records'} found.</strong> ` +
+        `These households have the same head and the same family members: ${list}. ` +
+        `Review them and delete the extra record. ` +
+        `<a href="#" onclick="toggleDuplicateFilter(); return false;" style="color:#92400E; font-weight:600; text-decoration:underline; margin-left:6px;">${showDupOnly ? 'Show all records' : 'Show only duplicates'}</a>`;
+    }
+
+    function toggleDuplicateFilter() {
+      if (Object.keys(dupMap).length === 0) {
+        alert('No duplicates found in this workspace.');
+        return;
+      }
+      showDupOnly = !showDupOnly;
+      updateDuplicateUI();
       filterTable();
     }
 
@@ -161,7 +199,8 @@
         const matchesSearch = hh.head.toLowerCase().includes(query) || hh.id.toLowerCase().includes(query) || (hh.address && hh.address.toLowerCase().includes(query));
         const matchesPurok = purok === "All" || (hh.purok && hh.purok.includes(purok));
         const matchesTab = currentTab === 'All' || hh.status === currentTab;
-        return matchesSearch && matchesPurok && matchesTab;
+        const matchesDup = !showDupOnly || !!dupMap[hh.id];
+        return matchesSearch && matchesPurok && matchesTab && matchesDup;
       });
       
       renderTable(filtered);
@@ -189,6 +228,7 @@
             <td style="padding-left:24px;">
               <strong>${hh.head} household</strong><br>
               <span style="color:var(--text-muted); font-size:11px;">${hh.id} · ${hh.head}</span>
+              ${dupMap[hh.id] ? `<br><span style="display:inline-block; margin-top:4px; padding:2px 8px; border-radius:999px; background:#FEF3C7; border:1px solid #F59E0B; color:#92400E; font-size:11px; font-weight:600;">⚠ Possible duplicate of ${dupMap[hh.id].join(', ')}</span>` : ''}
             </td>
             <td>${hh.purok || 'N/A'}</td>
             <td><span class="pill ${pillClass}">${hh.status}</span></td>
