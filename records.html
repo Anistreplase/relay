@@ -3,31 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Relay - Household Records</title>
+  <title>Relay - Review Household</title>
   <link rel="stylesheet" href="css/style.css">
   <style>
-    .tabs-container { display: flex; gap: 24px; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
-    .tab { padding: 12px 0; font-size: 14px; font-weight: 600; color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; display: flex; align-items: center; gap: 8px; }
-    .tab:hover { color: var(--text-main); }
-    .tab.active { color: var(--maroon); border-bottom-color: var(--maroon); }
-    .tab .count { background: var(--cream); padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600; }
-    .tab.active .count { background: var(--maroon); color: var(--white); }
-    
-    .filters-row { display: flex; gap: 12px; margin-bottom: 24px; }
-    .filter-input { background: var(--white); border: 1px solid var(--border); border-radius: 6px; padding: 10px 16px; font-size: 13px; color: var(--text-main); }
-    .filter-input:focus { outline: none; border-color: var(--maroon); }
-    .search-input { flex-grow: 1; }
-    
-    .pagination { display: flex; justify-content: space-between; align-items: center; padding-top: 20px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-muted); }
-    
-    /* Custom Table Action Buttons */
-    .action-btn-group { display: flex; gap: 6px; }
-    .btn-action { padding: 6px 10px; border-radius: 4px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid transparent; background: var(--white); }
-    .btn-action.review { border-color: var(--border); color: var(--text-main); }
-    .btn-action.edit { border-color: var(--border); color: var(--text-main); }
-    .btn-action.delete { border-color: #FCA5A5; color: #991B1B; background: #FEE2E2; }
-    .btn-action:hover { background: var(--cream); }
-    .btn-action.delete:hover { background: #FECACA; }
+    .review-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; }
+    .detail-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-label { color: var(--text-muted); width: 40%; }
+    .detail-value { font-weight: 600; width: 60%; }
+    .decision-card { border: 2px solid var(--maroon); border-radius: 8px; padding: 20px; background: #FFFDF5; }
+    .radio-group { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+    .radio-label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .radio-label input { width: 16px; height: 16px; accent-color: var(--maroon); }
   </style>
 </head>
 <body>
@@ -66,217 +53,122 @@
     </header>
     
     <div class="page-header">
-      <div><h1>Household records</h1><p>Search, filter, import, resolve duplicates, and manage household records across your active workspace.</p></div>
-      <div style="display: flex; gap: 12px;">
-        <button class="btn btn-secondary" onclick="alert('Duplicates feature coming soon.')">Duplicates ( 0 )</button>
-        <button class="btn btn-secondary" onclick="alert('Import records feature coming soon.')">Import records</button>
-        <button class="btn btn-primary" onclick="window.location.href='add-household.html'">+ Add household</button>
+      <div>
+        <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase;">Verification queue</div>
+        <h1>Review household record</h1>
+        <p id="dynamic-header-text">Loading record details...</p>
       </div>
+      <div><span class="pill pill-unverified">Unverified</span></div>
     </div>
     
     <div class="page-body">
-      <div class="tabs-container">
-        <div class="tab active" onclick="changeTab('All', this)">All records <span class="count" id="count-all">0</span></div>
-        <div class="tab" onclick="changeTab('Verified', this)">Verified <span class="count" id="count-verified">0</span></div>
-        <div class="tab" onclick="changeTab('Unverified', this)">Unverified <span class="count" id="count-unverified">0</span></div>
-        <div class="tab" onclick="changeTab('Needs Correction', this)">Needs Correction <span class="count" id="count-needs">0</span></div>
-        <div class="tab" onclick="changeTab('Unable to Verify', this)">Unable to Verify <span class="count" id="count-unable">0</span></div>
-      </div>
-      
-      <div class="filters-row">
-        <input type="text" id="search-input" class="filter-input search-input" placeholder="Search by household head, ID, purok, or address..." onkeyup="filterTable()">
-        <select id="purok-filter" class="filter-input" onchange="filterTable()">
-          <option value="All">All puroks</option>
-          <option value="Purok 1">Purok 1</option>
-          <option value="Purok 2">Purok 2</option>
-          <option value="Purok 3">Purok 3</option>
-          <option value="Purok 4">Purok 4</option>
-          <option value="Purok 5">Purok 5</option>
-        </select>
-      </div>
-      
-      <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px; text-align: right;" id="row-count">0 households</div>
-      
-      <div class="card" style="padding: 0; overflow: hidden;">
-        <div class="table-container">
-          <table>
-            <thead style="background: #F9FAFB;">
-              <tr>
-                <th style="padding-left: 24px;">Household</th>
-                <th>Purok</th>
-                <th>Verification status</th>
-                <th>Last updated</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody id="table-body"></tbody>
-          </table>
+      <div class="review-grid">
+        <div style="display: flex; flex-direction: column; gap: 24px;">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Household details</div><span id="review-id" style="font-size: 12px; color: var(--text-muted);"></span></div>
+            <div class="detail-row"><div class="detail-label">Household head</div><div class="detail-value" id="review-head"></div></div>
+            <div class="detail-row"><div class="detail-label">Address</div><div class="detail-value" id="review-address"></div></div>
+            <div class="detail-row"><div class="detail-label">Purok</div><div class="detail-value" id="review-purok"></div></div>
+            <div class="detail-row"><div class="detail-label">Contact number</div><div class="detail-value" id="review-contact"></div></div>
+            <div class="detail-row"><div class="detail-label">Tenure</div><div class="detail-value" id="review-tenure"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Household members</div></div>
+            <table><thead><tr><th>Name</th><th>Age</th><th>Category</th><th>Assistance needed</th></tr></thead><tbody id="review-members-body"></tbody></table>
+          </div>
         </div>
-        <div style="padding: 16px 24px; background: #F9FAFB;">
-          <div class="pagination" style="border-top: none; padding-top: 0;">
-            <span id="showing-text">Showing 0 of 0 households</span>
+        
+        <div style="display: flex; flex-direction: column; gap: 24px;">
+          <div class="decision-card">
+            <h3 style="font-size: 15px; color: var(--maroon); margin-bottom: 8px;">Verification decision</h3>
+            <div class="radio-group">
+              <label class="radio-label"><input type="radio" name="verification" value="Verified" checked> Verified</label>
+              <label class="radio-label"><input type="radio" name="verification" value="Needs Correction"> Needs Correction</label>
+              <label class="radio-label"><input type="radio" name="verification" value="Unable to Verify"> Unable to Verify</label>
+            </div>
+            <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="showModal('modal-verify')">Save verification</button>
           </div>
         </div>
       </div>
     </div>
   </main>
 
+  <div id="modal-verify" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-eyebrow">Interactive Preview</div>
+      <div class="modal-title">Verification action preview</div>
+      <div class="modal-desc">The selected outcome is <strong><span id="modal-status-text">Verified</span></strong>. Saving this record will update its status and make it available to authorized responders.</div>
+      <div class="modal-footer">
+        <div class="modal-footer-text">Sample interaction · No real records are changed.</div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" onclick="saveVerification()">Continue</button>
+          <button class="btn btn-secondary" onclick="hideModal('modal-verify')">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="js/database.js"></script>
   <script>
-    let userRole = localStorage.getItem('relay-role') || 'Barangay Official';
-    let userWorkspace = localStorage.getItem('relay-workspace') || 'Barangay San Miguel';
-    let allHouseholds = [], currentTab = 'All';
-
-    function loadData() {
-      allHouseholds = [];
-      // Load static
-      for (const key in households) {
-        if (userRole === 'Admin' || households[key].barangay === userWorkspace.replace('Barangay ', '')) {
-          allHouseholds.push(households[key]);
-        }
-      }
-      // Load custom
+    let currentRecordId = 'HH-SM-0248';
+    
+    document.addEventListener('DOMContentLoaded', () => {
+      // 1. Get the ID from the URL first, fallback to localStorage, then fallback to default
+      const urlParams = new URLSearchParams(window.location.search);
+      currentRecordId = urlParams.get('id') || localStorage.getItem('selected_household') || 'HH-SM-0248';
+      
+      // 2. Load all records (static and custom)
+      let all = [];
+      for (const key in households) all.push(households[key]);
       const custom = JSON.parse(localStorage.getItem('custom_households')) || {};
-      for (const key in custom) {
-        if (userRole === 'Admin' || custom[key].barangay === userWorkspace.replace('Barangay ', '')) {
-          allHouseholds.push(custom[key]);
-        }
-      }
+      for (const key in custom) all.push(custom[key]);
       
-      allHouseholds.forEach(hh => { 
-        hh.status = localStorage.getItem(`record_${hh.id}`) || "Unverified"; 
-      });
+      // 3. Find the specific record
+      const data = all.find(h => h.id === currentRecordId);
       
-      updateTabCounts(); 
-      filterTable();
-    }
-
-    function updateTabCounts() {
-      document.getElementById('count-all').textContent = allHouseholds.length;
-      document.getElementById('count-verified').textContent = allHouseholds.filter(h => h.status === 'Verified').length;
-      document.getElementById('count-unverified').textContent = allHouseholds.filter(h => h.status === 'Unverified').length;
-      document.getElementById('count-needs').textContent = allHouseholds.filter(h => h.status === 'Needs Correction').length;
-      document.getElementById('count-unable').textContent = allHouseholds.filter(h => h.status === 'Unable to Verify').length;
-    }
-
-    function changeTab(status, el) { 
-      currentTab = status; 
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active')); 
-      el.classList.add('active'); 
-      filterTable(); 
-    }
-
-    function filterTable() {
-      const query = document.getElementById('search-input').value.toLowerCase();
-      const purok = document.getElementById('purok-filter').value;
-      
-      let filtered = allHouseholds.filter(hh => {
-        const matchesSearch = hh.head.toLowerCase().includes(query) || hh.id.toLowerCase().includes(query) || (hh.address && hh.address.toLowerCase().includes(query));
-        const matchesPurok = purok === "All" || (hh.purok && hh.purok.includes(purok));
-        const matchesTab = currentTab === 'All' || hh.status === currentTab;
-        return matchesSearch && matchesPurok && matchesTab;
-      });
-      
-      renderTable(filtered);
-    }
-
-    function renderTable(data) {
-      const tbody = document.getElementById('table-body'); 
-      tbody.innerHTML = '';
-      
-      if (data.length === 0) { 
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:20px;">No records found.</td></tr>'; 
-        document.getElementById('showing-text').textContent = `Showing 0 of 0 households`; 
-        document.getElementById('row-count').textContent = `0 households`; 
-        return; 
-      }
-      
-      data.forEach(hh => {
-        let pillClass = "pill-unverified";
-        if (hh.status === "Verified") pillClass = "pill-verified"; 
-        if (hh.status === "Needs Correction") pillClass = "pill-needs"; 
-        if (hh.status === "Unable to Verify") pillClass = "pill-unable";
+      if (data) {
+        // Populate fields (with fallbacks for undefined data)
+        document.getElementById('review-id').textContent = data.id;
+        document.getElementById('review-head').textContent = data.head || 'N/A';
+        document.getElementById('review-address').textContent = data.address || 'N/A';
+        document.getElementById('review-purok').textContent = data.purok || 'N/A';
+        document.getElementById('review-contact').textContent = data.contact || 'Not provided';
+        document.getElementById('review-tenure').textContent = data.tenure || 'Not provided';
         
-        // Format date (static for now based on mockup)
-        const dateStr = "2026-11-26";
-
-        tbody.innerHTML += `
-          <tr>
-            <td style="padding-left:24px;">
-              <strong>${hh.head} household</strong><br>
-              <span style="color:var(--text-muted); font-size:11px;">${hh.id} · ${hh.head}</span>
-            </td>
-            <td>${hh.purok || 'N/A'}</td>
-            <td><span class="pill ${pillClass}">${hh.status}</span></td>
-            <td>${dateStr}</td>
-            <td>
-              <div class="action-btn-group">
-                <button class="btn-action review" onclick="localStorage.setItem('selected_household', '${hh.id}'); window.location.href='review.html'">Review</button>
-                <button class="btn-action edit" onclick="window.location.href='add-household.html?id=${hh.id}'">Edit</button>
-                <button class="btn-action delete" onclick="deleteRecord('${hh.id}')">Delete</button>
-              </div>
-            </td>
-          </tr>
-        `;
-      });
-      
-      document.getElementById('showing-text').textContent = `Showing 1-${data.length} of ${data.length} households`;
-      document.getElementById('row-count').textContent = `${data.length} households`;
-    }
-
-    // Function to handle the delete button
-    function deleteRecord(id) {
-      if (confirm("Are you sure you want to delete this household record? This action cannot be undone.")) {
-        let custom = JSON.parse(localStorage.getItem('custom_households')) || {};
+        const purokShort = data.purok ? data.purok.split(',')[0] : 'N/A';
+        document.getElementById('dynamic-header-text').innerHTML = `${data.head || 'Unknown'} household · ${purokShort} · Submitted recently`;
         
-        // If it's in custom storage, delete it
-        if (custom[id]) {
-          delete custom[id];
-          localStorage.setItem('custom_households', JSON.stringify(custom));
+        // Populate members table safely
+        const membersBody = document.getElementById('review-members-body'); 
+        membersBody.innerHTML = ''; 
+        
+        if (data.members && data.members.length > 0) {
+          data.members.forEach(member => {
+            membersBody.innerHTML += `
+              <tr>
+                <td><strong>${member.name || 'Unknown'}</strong></td>
+                <td>${member.age || 'N/A'}</td>
+                <td>${member.category || member.rel || 'Member'}</td>
+                <td>${member.needs || 'None reported'}</td>
+              </tr>
+            `;
+          });
         } else {
-          // If it's a static record, we can't truly delete it from database.js, 
-          // so we can hide it using a deleted list.
-          let deletedStatic = JSON.parse(localStorage.getItem('deleted_static_households')) || [];
-          if (!deletedStatic.includes(id)) deletedStatic.push(id);
-          localStorage.setItem('deleted_static_households', JSON.stringify(deletedStatic));
+          membersBody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding: 10px; color: var(--text-muted);">No members listed for this household.</td></tr>';
         }
         
-        // Remove its status
-        localStorage.removeItem(`record_${id}`);
-        
-        // Reload the data
-        loadData();
+      } else {
+        alert("Error: Could not find the household record. It may have been deleted.");
+        window.location.href = 'records.html';
       }
-    }
 
-    // Override loadData to filter out deleted static records
-    const originalLoadData = loadData;
-    loadData = function() {
-      allHouseholds = [];
-      const deletedStatic = JSON.parse(localStorage.getItem('deleted_static_households')) || [];
-      
-      for (const key in households) {
-        if (!deletedStatic.includes(key) && (userRole === 'Admin' || households[key].barangay === userWorkspace.replace('Barangay ', ''))) {
-          allHouseholds.push(households[key]);
-        }
-      }
-      
-      const custom = JSON.parse(localStorage.getItem('custom_households')) || {};
-      for (const key in custom) {
-        if (userRole === 'Admin' || custom[key].barangay === userWorkspace.replace('Barangay ', '')) {
-          allHouseholds.push(custom[key]);
-        }
-      }
-      
-      allHouseholds.forEach(hh => { 
-        hh.status = localStorage.getItem(`record_${hh.id}`) || "Unverified"; 
+      // Update modal text when radio button changes
+      document.querySelectorAll('input[name="verification"]').forEach(radio => {
+        radio.addEventListener('change', (e) => {
+          document.getElementById('modal-status-text').textContent = e.target.value;
+        });
       });
-      
-      updateTabCounts(); 
-      filterTable();
-    }
-
-    document.addEventListener('DOMContentLoaded', loadData);
+    });
   </script>
   <script src="js/app.js"></script>
 </body>
