@@ -210,6 +210,10 @@
       }
     }
 
+    // The global saveVerification() in app.js already handles the logic
+    // and calls addAuditLog(). We just call it here if needed, but the form 
+    // submits to the global function.
+
     document.addEventListener('DOMContentLoaded', renderReviewPage);
   </script>
 </body>
