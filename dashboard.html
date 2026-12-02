@@ -34,6 +34,13 @@
     .breakdown-track { width: 100%; height: 6px; background: #F3F4F6; border-radius: 999px; overflow: hidden; }
     .breakdown-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
     .breakdown-val { font-size: 13px; font-weight: 600; color: var(--text-main); text-align: right; }
+    
+    /* NEW: Audit Widget Styles */
+    .audit-widget-list { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+    .audit-item { border-left: 2px solid var(--maroon); padding-left: 12px; font-size: 12px; }
+    .audit-meta { color: var(--text-muted); font-size: 11px; margin-bottom: 2px; }
+    .audit-action { font-weight: 600; color: var(--text-main); }
+
     @media (max-width: 1050px) {
       .stats-grid { grid-template-columns: repeat(2, 1fr); }
       .dash-grid { grid-template-columns: 1fr; }
@@ -55,7 +62,11 @@
     </nav>
     <div class="sidebar-footer">
       <div class="status-card"><div class="status-title"><div class="status-dot"></div> System operational</div>Last synced at 09:42<br>Household records up to date</div>
-      <nav class="sidebar-nav" style="margin-top: 12px;"><a href="settings.html"><span class="nav-icon">⚙</span> Settings</a><a href="help.html"><span class="nav-icon">?</span> Help & support</a></nav>
+      <nav class="sidebar-nav" style="margin-top: 12px;">
+        <a href="users.html" id="nav-users" style="display: none;"><span class="nav-icon">👤</span> Manage Users</a>
+        <a href="settings.html"><span class="nav-icon">⚙</span> Settings</a>
+        <a href="help.html"><span class="nav-icon">?</span> Help & support</a>
+      </nav>
     </div>
   </aside>
 
@@ -164,6 +175,17 @@
             </div>
           </div>
 
+          <!-- NEW: AUDIT LOG WIDGET -->
+          <div class="card">
+            <div class="card-header" style="border-bottom: none; padding-bottom: 0; margin-bottom: 12px;">
+              <div class="card-title">Recent Activity</div>
+              <a href="#" onclick="openAuditLogModal(); return false;" style="font-size: 12px; color: var(--red); font-weight: 600;">View all →</a>
+            </div>
+            <div class="audit-widget-list" id="dash-audit-list">
+              <div style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 10px 0;">No recent activity.</div>
+            </div>
+          </div>
+
           <div class="offline-callout">
             <h3>Ready beyond the connection</h3>
             <p>Download verified household records and area maps before deployment.</p>
@@ -177,6 +199,26 @@
       </div>
     </div>
   </main>
+
+  <!-- NEW: AUDIT LOG MODAL -->
+  <div id="modal-audit-log" class="modal-overlay">
+    <div class="modal-box" style="max-width: 650px;">
+      <div class="modal-eyebrow">System Audit</div>
+      <div class="modal-title">Recent Activity Log</div>
+      <div class="modal-desc">A complete history of all changes made to household records.</div>
+      
+      <div id="full-audit-list" style="max-height: 400px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; padding: 16px; background: var(--white);">
+        <!-- Injected by JS -->
+      </div>
+      
+      <div class="modal-footer">
+        <div class="modal-footer-text">Audit logs are stored locally on this device.</div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" onclick="hideModal('modal-audit-log')">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script src="js/database.js"></script>
   <script src="js/app.js"></script>
@@ -218,6 +260,69 @@
       return 'Office confirmed';
     }
 
+    // --- NEW: AUDIT LOG FUNCTIONS ---
+    function getAllAuditLogs() {
+      let allLogs = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key.startsWith('audit_log_')) {
+          const recordId = key.replace('audit_log_', '');
+          try {
+            const logs = JSON.parse(localStorage.getItem(key)) || [];
+            logs.forEach(log => {
+              allLogs.push({ ...log, recordId });
+            });
+          } catch (e) {}
+        }
+      }
+      return allLogs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+    }
+
+    function formatAuditTime(timestamp) {
+      const date = new Date(timestamp);
+      return date.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    }
+
+    function renderAuditLogs() {
+      const logs = getAllAuditLogs();
+      
+      // 1. Render Widget
+      const widgetEl = document.getElementById('dash-audit-list');
+      if (logs.length === 0) {
+        widgetEl.innerHTML = '<div style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 10px 0;">No recent activity.</div>';
+      } else {
+        widgetEl.innerHTML = logs.slice(0, 3).map(log => `
+          <div class="audit-item">
+            <div class="audit-meta">${formatAuditTime(log.timestamp)}</div>
+            <div class="audit-action">${log.action} <span style="font-weight:normal; color:var(--text-muted);">(${log.recordId})</span></div>
+            <div class="audit-meta" style="margin-top: 4px;">By ${log.user}</div>
+          </div>
+        `).join('');
+      }
+
+      // 2. Render Modal List
+      const modalEl = document.getElementById('full-audit-list');
+      if (logs.length === 0) {
+        modalEl.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 20px;">No activity recorded yet.</div>';
+      } else {
+        modalEl.innerHTML = logs.map(log => `
+          <div style="border-bottom: 1px solid var(--border); padding: 12px 0;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+              <span style="font-weight: 600; font-size: 13px; color: var(--maroon);">${log.action} (${log.recordId})</span>
+              <span style="font-size: 11px; color: var(--text-muted);">${formatAuditTime(log.timestamp)}</span>
+            </div>
+            <div style="font-size: 12px; color: var(--text-main); margin-bottom: 4px;">${log.details}</div>
+            <div style="font-size: 11px; color: var(--text-muted);">Changed by: <strong>${log.user}</strong></div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function openAuditLogModal() {
+      showModal('modal-audit-log');
+    }
+
+    // --- DASHBOARD RENDER ---
     function renderDashboardPage() {
       const scoped = typeof getScopedHouseholds === 'function' && typeof households !== 'undefined'
         ? getScopedHouseholds(households)
@@ -331,7 +436,10 @@
       }).join('');
     }
 
-    document.addEventListener('DOMContentLoaded', renderDashboardPage);
+    document.addEventListener('DOMContentLoaded', () => {
+      renderDashboardPage();
+      renderAuditLogs(); // Call the new audit log renderer
+    });
   </script>
 </body>
 </html>
