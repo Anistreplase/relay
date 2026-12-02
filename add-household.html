@@ -269,6 +269,7 @@
       document.getElementById('page-subtitle').textContent = `Updating record ${id}`;
       document.getElementById('btn-save-main').textContent = 'Save Changes';
       document.getElementById('btn-save-another').style.display = 'none';
+      document.getElementById('btn-history').style.display = 'inline-flex';
 
       document.getElementById('hh-head').value = record.head || '';
       document.getElementById('hh-purok').value = record.purok ? record.purok.split(',')[0] : '';
@@ -323,6 +324,30 @@
 
       renderVulnerableEntries();
       renderMembersList();
+    }
+
+    function openHistoryModal() {
+      if (!editingId) return;
+      const logs = JSON.parse(localStorage.getItem(`audit_log_${editingId}`)) || [];
+      const listEl = document.getElementById('history-list');
+      
+      document.getElementById('history-record-name').textContent = `Record ID: ${editingId}`;
+
+      if (logs.length === 0) {
+        listEl.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 20px;">No history found.</div>';
+      } else {
+        listEl.innerHTML = logs.map(log => {
+          const date = new Date(log.timestamp).toLocaleString();
+          return `
+            <div style="border-bottom: 1px solid var(--border); padding: 10px 0;">
+              <div style="font-size: 12px; font-weight: 600; color: var(--maroon);">${log.action} <span style="font-weight:normal; color:var(--text-muted);">by ${log.user}</span></div>
+              <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">${date}</div>
+              ${log.details ? `<div style="font-size: 12px; margin-top: 4px; color: var(--text-main);">${log.details}</div>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+      showModal('modal-history');
     }
 
     function toggleOtherRoleField() {
@@ -548,6 +573,7 @@
       custom[recordData.id] = recordData;
       localStorage.setItem('custom_households', JSON.stringify(custom));
 
+      // The global addAuditLog is used here
       if (!isEditMode) {
         localStorage.setItem(`record_${recordData.id}`, 'Unverified');
         addAuditLog(recordData.id, 'Record Created', `Household head: ${head}. Status: Unverified.`);
@@ -583,7 +609,6 @@
       window.location.href = 'records.html';
     }
 
-    // --- EXACT DUPLICATE CHECK LOGIC ---
     function checkPotentialDuplicatesWhileTyping() {
       const warnEl = document.getElementById('hh-dup-warning'); if (!warnEl) return;
       const headRaw = (document.getElementById('hh-head')?.value || '').trim();
@@ -591,31 +616,21 @@
       const addrRaw = (document.getElementById('hh-address')?.value || '').trim();
       const brgyRaw = getEffectiveBarangaySelection();
 
-      // Don't check if fields are completely empty
-      if (!headRaw) { warnEl.style.display = 'none'; return; }
+      if (!headRaw || typeof normalizeDupKeyPart !== 'function') { warnEl.style.display = 'none'; return; }
       
       const pool = typeof getAllActiveHouseholds === 'function' && typeof households !== 'undefined' ? getAllActiveHouseholds(households) : [];
       
       const matches = pool.filter(other => {
         if (!other || (isEditMode && other.id === editingId)) return false;
-        
-        // 1. Check for EXACT full name match (e.g., "Ana Cruz" != "Leo Cruz")
         const otherHead = normalizeDupKeyPart(other.head);
-        if (normalizeDupKeyPart(headRaw) !== otherHead) return false;
-
-        // 2. Check for exact Barangay match
         const otherBrgy = normalizeDupKeyPart(other.barangay);
-        const sameBrgy = !normalizeDupKeyPart(brgyRaw) || !otherBrgy || otherBrgy === normalizeDupKeyPart(brgyRaw);
-        if (!sameBrgy) return false;
-
-        // 3. Check for exact Purok AND Address match
         const otherPurok = normalizeDupKeyPart(other.purok);
         const otherAddr = normalizeDupKeyPart(other.address);
-        
-        const purokMatch = purokRaw && otherPurok && normalizeDupKeyPart(purokRaw) === otherPurok;
-        const addrMatch = addrRaw && otherAddr && normalizeDupKeyPart(addrRaw) === otherAddr;
 
-        return purokMatch && addrMatch;
+        if (normalizeDupKeyPart(headRaw) !== otherHead) return false;
+        const sameBrgy = !normalizeDupKeyPart(brgyRaw) || !otherBrgy || otherBrgy === normalizeDupKeyPart(brgyRaw);
+        const sameLocation = (normalizeDupKeyPart(addrRaw) && otherAddr === normalizeDupKeyPart(addrRaw)) || (normalizeDupKeyPart(purokRaw) && otherPurok === normalizeDupKeyPart(purokRaw));
+        return sameBrgy && sameLocation;
       });
 
       if (matches.length === 0) { warnEl.style.display = 'none'; return; }
