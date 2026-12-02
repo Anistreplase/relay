@@ -73,7 +73,7 @@
         <div class="search-bar"><span>🔍</span> Search households, puroks, records...</div>
       </div>
       <div class="topbar-right">
-        <span>🔔</span>
+       <span>🔔</span>
         <div class="user-profile"><div class="user-info"><div class="user-name">Loading...</div><div class="user-role">Loading...</div></div></div>
       </div>
     </header>
@@ -216,7 +216,6 @@
     // --- UTILS ---
     function escapeAddHtml(value) { return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
     
-    // FIXED: Added the missing function to determine the barangay
     function resolveHouseholdBarangay(selectedBrgy) {
       const role = localStorage.getItem('relay-role') || 'Barangay Official';
       const workspace = localStorage.getItem('relay-workspace') || 'Barangay San Miguel';
@@ -349,7 +348,7 @@
       renderVulnerableEntries(); renderMembersList();
     }
     function removeVulnerableEntry(index) { if (index === 0 || !vulnEntries[index]) return; vulnEntries.splice(index, 1); renderVulnerableEntries(); renderMembersList(); }
-    function handleVulnNameInput(index, value) { if (vulnEntries[index]) { vulnEntries[index].name = value; renderMembersList(); } }
+    function handleVulnNameInput(index, value) { if (vulnEntries[index]) { vulnEntries[index].name = value; renderMembersList(); checkPotentialDuplicatesWhileTyping(); } }
     function handleVulnAgeInput(index, value) { if (vulnEntries[index]) { vulnEntries[index].age = value; renderMembersList(); } }
     function handleVulnSexChange(index, value) { if (vulnEntries[index]) { vulnEntries[index].sex = value; renderMembersList(); } }
     function handleVulnCategoryChange(index, value) {
@@ -421,6 +420,7 @@
         if (item.source === 'roster') return `<div class="member-row"><div><div class="member-name">${escapeAddHtml(item.name)}</div><div class="member-meta">${escapeAddHtml(item.meta)}</div></div><div class="member-actions"><button type="button" class="link-action-btn" onclick="openMemberModal(${item.rosterIndex})">Edit</button><button type="button" class="link-remove-btn" onclick="removeRosterMember(${item.rosterIndex})">Remove</button></div></div>`;
         return `<div class="member-row"><div><div class="member-name">${escapeAddHtml(item.name)}</div><div class="member-meta">${escapeAddHtml(item.meta)}</div></div></div>`;
       }).join('');
+      checkPotentialDuplicatesWhileTyping();
     }
 
     function openMemberModal(idx = null) {
@@ -601,41 +601,42 @@
       }
     }
 
-    // --- EXACT DUPLICATE MATCHING LOGIC ---
+    // --- UPDATED EXACT DUPLICATE MATCHING LOGIC (Head + Members match, IGNORE address) ---
     function checkPotentialDuplicatesWhileTyping() {
       const warnEl = document.getElementById('hh-dup-warning'); if (!warnEl) return;
-      const headRaw = (document.getElementById('hh-head')?.value || '').trim();
-      const purokRaw = (document.getElementById('hh-purok')?.value || '').trim();
-      const addrRaw = (document.getElementById('hh-address')?.value || '').trim();
-      const brgyRaw = getEffectiveBarangaySelection();
-
+      const headRaw = (document.getElementById('hh-head')?.value || '').trim().toLowerCase();
+      
       if (!headRaw) { warnEl.style.display = 'none'; return; }
       
+      // Get current members typed in the form
+      const currentResidents = getCombinedHouseholdResidents();
+      const currentMemberNames = currentResidents.map(r => r.name.toLowerCase().trim()).sort();
+
       const pool = typeof getAllActiveHouseholds === 'function' && typeof households !== 'undefined' ? getAllActiveHouseholds(households) : [];
       
       const matches = pool.filter(other => {
         if (!other || (isEditMode && other.id === editingId)) return false;
         
+        // 1. Check if household head matches exactly
         const otherHead = String(other.head || '').toLowerCase().trim();
-        if (headRaw.toLowerCase() !== otherHead) return false;
+        if (headRaw !== otherHead) return false;
 
-        const otherBrgy = String(other.barangay || '').toLowerCase().trim();
-        const sameBrgy = !brgyRaw || !otherBrgy || otherBrgy === brgyRaw.toLowerCase();
-        if (!sameBrgy) return false;
-
-        const otherPurok = String(other.purok || '').toLowerCase().trim();
-        const otherAddr = String(other.address || '').toLowerCase().trim();
+        // 2. Check if family members match exactly (ignoring address)
+        let otherMemberNames = [];
+        if (other.members && Array.isArray(other.members)) {
+            otherMemberNames = other.members.map(m => String(m.name || '').toLowerCase().trim()).sort();
+        }
         
-        const purokMatch = purokRaw && otherPurok && purokRaw.toLowerCase() === otherPurok;
-        const addrMatch = addrRaw && otherAddr && addrRaw.toLowerCase() === otherAddr;
+        // Compare member arrays
+        const membersMatch = JSON.stringify(currentMemberNames) === JSON.stringify(otherMemberNames);
 
-        return purokMatch && addrMatch;
+        return membersMatch; // If head matches and members match, it's a duplicate
       });
 
       if (matches.length === 0) { warnEl.style.display = 'none'; return; }
       const summary = matches.map(m => `${escapeAddHtml(m.head)} (${escapeAddHtml(m.id)})`).join(', ');
       warnEl.style.display = 'block';
-      warnEl.innerHTML = `<strong>Possible duplicate found:</strong> ${summary}. Review existing records if needed, or continue.`;
+      warnEl.innerHTML = `<strong>Possible duplicate found:</strong> ${summary} with the same family members. Review existing records if needed, or continue.`;
     }
   </script>
 </body>
