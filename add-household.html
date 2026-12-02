@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Relay - Add/Edit Household</title>
   <title>Relay - Add Household</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -58,6 +59,11 @@
     </nav>
     <div class="sidebar-footer">
       <div class="status-card"><div class="status-title"><div class="status-dot"></div> System operational</div>Last synced at 09:42<br>Household records up to date</div>
+      <nav class="sidebar-nav" style="margin-top: 12px;">
+        <a href="users.html" id="nav-users" style="display: none;"><span class="nav-icon">👤</span> Manage Users</a>
+        <a href="settings.html"><span class="nav-icon">⚙</span> Settings</a>
+        <a href="help.html"><span class="nav-icon">?</span> Help & support</a>
+      </nav>
       <nav class="sidebar-nav" style="margin-top: 12px;"><a href="settings.html"><span class="nav-icon">⚙</span> Settings</a><a href="help.html"><span class="nav-icon">?</span> Help & support</a></nav>
     </div>
   </aside>
@@ -72,10 +78,20 @@
         <div class="user-profile"><div class="user-info"><div class="user-name">Loading...</div><div class="user-role">Loading...</div></div></div>
       </div>
     </header>
+    
     <div class="page-header">
+      <div>
+        <h1 id="page-title">Add household</h1>
+        <p id="page-subtitle">Register a new household record as Unverified for validation.</p>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button id="btn-history" type="button" class="btn btn-secondary" style="display: none;" onclick="openHistoryModal()">View History</button>
+        <a href="records.html" class="btn btn-secondary">Back to records</a>
+      </div>
       <div><h1>Add household</h1><p>Register a new household record as Unverified for validation.</p></div>
       <div><a href="records.html" class="btn btn-secondary">Back to records</a></div>
     </div>
+
     <div class="page-body">
       <form id="add-hh-form" onsubmit="handleAddHousehold(event)">
         <div class="add-hh-layout">
@@ -223,12 +239,21 @@
     // --- UTILS ---
     function escapeAddHtml(value) { return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 
+    function addAuditLog(id, action, details = "") {
+      const user = localStorage.getItem('relay-user') || 'System User';
+      const timestamp = new Date().toISOString();
+      let logs = JSON.parse(localStorage.getItem(`audit_log_${id}`)) || [];
+      logs.unshift({ timestamp, user, action, details });
+      localStorage.setItem(`audit_log_${id}`, JSON.stringify(logs));
+    }
+
     // --- INITIALIZATION ---
     document.addEventListener('DOMContentLoaded', () => {
+      // 1. Role Check
       const role = localStorage.getItem('relay-role') || 'Barangay Official';
       const workspace = localStorage.getItem('relay-workspace') || 'Barangay San Miguel';
       const isCityWideAdmin = role === 'Admin' && workspace === 'City-Wide Administration';
-      
+
       const brgyWrap = document.getElementById('barangay-field-wrap');
       const brgySelect = document.getElementById('hh-barangay');
       if (isCityWideAdmin && brgyWrap && brgySelect) {
@@ -236,9 +261,10 @@
         brgySelect.required = true;
       }
 
+      // 2. Check if Edit Mode
       const urlParams = new URLSearchParams(window.location.search);
       const idParam = urlParams.get('id');
-      
+
       if (idParam) {
         loadExistingRecord(idParam, isCityWideAdmin);
       } else {
@@ -254,7 +280,7 @@
       for (const key in households) all.push(households[key]);
       const custom = JSON.parse(localStorage.getItem('custom_households')) || {};
       for (const key in custom) all.push(custom[key]);
-      
+
       const record = all.find(h => h.id === id);
       if (!record) {
         alert("Record not found!");
@@ -265,20 +291,23 @@
       isEditMode = true;
       editingId = id;
 
+      // Update UI texts
       document.getElementById('page-title').textContent = 'Edit household';
       document.getElementById('page-subtitle').textContent = `Updating record ${id}`;
       document.getElementById('btn-save-main').textContent = 'Save Changes';
       document.getElementById('btn-save-another').style.display = 'none';
       document.getElementById('btn-history').style.display = 'inline-flex';
 
+      // Populate Form
       document.getElementById('hh-head').value = record.head || '';
       document.getElementById('hh-purok').value = record.purok ? record.purok.split(',')[0] : '';
       document.getElementById('hh-address').value = record.address || '';
-      
+
       if (isCityWideAdmin && record.barangay) {
         document.getElementById('hh-barangay').value = record.barangay;
       }
 
+      // Populate Map
       if (record.lat && record.lng) {
         pickedLat = record.lat;
         pickedLng = record.lng;
@@ -289,9 +318,10 @@
         document.getElementById('hh-landmark').value = record.landmark;
       }
 
+      // Populate Members (Separate roster and vulnerable)
       rosterMembers = [];
       vulnEntries = [];
-      
+
       if (record.members) {
         record.members.forEach(m => {
           const isVuln = record.vulnerableMembers && record.vulnerableMembers.some(v => v.name === m.name);
@@ -317,7 +347,7 @@
           }
         });
       }
-      
+
       if (vulnEntries.length === 0) {
         vulnEntries = [{ name: '', age: '', sex: '', category: 'None', categoryType: 'None', otherCategory: '' }];
       }
@@ -326,11 +356,12 @@
       renderMembersList();
     }
 
+    // --- AUDIT LOG UI ---
     function openHistoryModal() {
       if (!editingId) return;
       const logs = JSON.parse(localStorage.getItem(`audit_log_${editingId}`)) || [];
       const listEl = document.getElementById('history-list');
-      
+
       document.getElementById('history-record-name').textContent = `Record ID: ${editingId}`;
 
       if (logs.length === 0) {
@@ -350,6 +381,7 @@
       showModal('modal-history');
     }
 
+    // --- FORM LOGIC (Preserved from original) ---
     function toggleOtherRoleField() {
       const relSelect = document.getElementById('modal-member-rel');
       const wrap = document.getElementById('other-role-field-wrap');
@@ -451,7 +483,7 @@
       document.getElementById('modal-member-name').value = existing ? (existing.name || '') : '';
       document.getElementById('modal-member-age').value = existing && existing.age !== '' ? String(existing.age) : '';
       document.getElementById('modal-member-sex').value = existing ? (existing.sex || '') : '';
-      
+
       const relSelect = document.getElementById('modal-member-rel');
       const otherInput = document.getElementById('modal-member-other-role');
       if (existing) {
@@ -485,6 +517,7 @@
     }
     function removeRosterMember(idx) { if (rosterMembers[idx]) { rosterMembers.splice(idx, 1); renderMembersList(); } }
 
+    // --- MAP LOGIC (Preserved) ---
     function getEffectiveBarangaySelection() {
       const role = localStorage.getItem('relay-role') || 'Barangay Official';
       const workspace = localStorage.getItem('relay-workspace') || 'Barangay San Miguel';
@@ -536,6 +569,7 @@
       setTimeout(() => { if (pinMap) pinMap.invalidateSize(); }, 150);
     }
 
+    // --- SAVE LOGIC ---
     function showFormError(msg) { document.getElementById('hh-success').style.display = 'none'; const e = document.getElementById('hh-error'); e.textContent = msg; e.style.display = 'block'; }
     function showFormSuccess(msg) { document.getElementById('hh-error').style.display = 'none'; const s = document.getElementById('hh-success'); s.textContent = msg; s.style.display = 'block'; }
 
@@ -559,7 +593,7 @@
 
       const residents = getCombinedHouseholdResidents();
       const membersPayload = residents.map(r => r.raw);
-      
+
       const recordData = {
         id: isEditMode ? editingId : `HH-${brgyResult.barangay === 'Tibanga' ? 'TB' : brgyResult.barangay === 'Saray' ? 'SR' : 'SM'}-${Math.floor(1000 + Math.random() * 9000)}`,
         head, barangay: brgyResult.barangay, purok: `${purokShort}, Barangay ${brgyResult.barangay}`, address,
@@ -609,6 +643,7 @@
       window.location.href = 'records.html';
     }
 
+    // Duplicate check (Preserved)
     function checkPotentialDuplicatesWhileTyping() {
       const warnEl = document.getElementById('hh-dup-warning'); if (!warnEl) return;
       const headRaw = (document.getElementById('hh-head')?.value || '').trim();
@@ -617,9 +652,10 @@
       const brgyRaw = getEffectiveBarangaySelection();
 
       if (!headRaw || typeof normalizeDupKeyPart !== 'function') { warnEl.style.display = 'none'; return; }
-      
+
       const pool = typeof getAllActiveHouseholds === 'function' && typeof households !== 'undefined' ? getAllActiveHouseholds(households) : [];
-      
+
+      // Don't flag the record we are currently editing as a duplicate
       const matches = pool.filter(other => {
         if (!other || (isEditMode && other.id === editingId)) return false;
         const otherHead = normalizeDupKeyPart(other.head);
