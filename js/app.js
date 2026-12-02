@@ -126,6 +126,33 @@ function normalizedMemberKeys(memberNames) {
     .sort();
 }
 
+// Groups a list of households into sets of duplicates (same head + same member names).
+// Returns an array of arrays, e.g. [[hhA, hhB], [hhC, hhD, hhE]].
+function findDuplicateGroups(list) {
+  const buckets = {};
+  (list || []).forEach(hh => {
+    const headKey = normalizeNameKey(hh && hh.head);
+    const members = normalizedMemberKeys(
+      Array.isArray(hh && hh.members) ? hh.members.map(m => m && m.name) : []
+    );
+    if (!headKey || members.length === 0) return;
+    const key = headKey + '|' + members.join('|');
+    (buckets[key] = buckets[key] || []).push(hh);
+  });
+  return Object.values(buckets).filter(group => group.length > 1);
+}
+
+// { "HH-SM-0205": ["HH-SM-5909"], "HH-SM-5909": ["HH-SM-0205"] }
+function getDuplicateMap(list) {
+  const map = {};
+  findDuplicateGroups(list).forEach(group => {
+    group.forEach(hh => {
+      map[hh.id] = group.filter(o => o.id !== hh.id).map(o => o.id);
+    });
+  });
+  return map;
+}
+
 function findExactDuplicateHouseholds(head, memberNames, excludeId) {
   const headKey = normalizeNameKey(head);
   const wanted = normalizedMemberKeys(memberNames);
