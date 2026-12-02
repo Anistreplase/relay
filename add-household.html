@@ -69,16 +69,15 @@
   <main class="main-content">
     <header class="topbar">
       <div class="topbar-left">
-        <div class="workspace-selector"><select id="workspace-selector" style="border:none; background:transparent; font-weight:600; font-size:14px; cursor:pointer;"><option>Barangay San Miguel</option></select></div>
+        <div class="workspace-selector"><select id="workspace-selector" style="border:none; background:transparent; font-weight:600; font-size:14px; cursor:pointer;"><option>City-Wide Administration</option></select></div>
         <div class="search-bar"><span>🔍</span> Search households, puroks, records...</div>
       </div>
       <div class="topbar-right">
-        <span>🔔</span>
+        <span class="demo-badge">DEMO WORKSPACE</span><span>🔔</span>
         <div class="user-profile"><div class="user-info"><div class="user-name">Loading...</div><div class="user-role">Loading...</div></div></div>
       </div>
     </header>
     
-    <!-- ONLY ONE PAGE HEADER HERE -->
     <div class="page-header">
       <div><h1>Add household</h1><p>Register a new household record as Unverified for validation.</p></div>
       <div><a href="records.html" class="btn btn-secondary">Back to records</a></div>
@@ -91,6 +90,7 @@
             <div id="hh-error" class="error-msg"></div>
             <div id="hh-success" class="success-msg"></div>
             <div id="hh-dup-warning" class="dup-warning-box"></div>
+            
             <div class="form-grid">
               <div class="form-field">
                 <label for="hh-head">Household head surname / name *</label>
@@ -106,6 +106,7 @@
                 </select>
               </div>
             </div>
+
             <div class="form-grid">
               <div class="form-field">
                 <label for="hh-purok">Purok *</label>
@@ -164,7 +165,6 @@
             </div>
           </div>
 
-          <!-- ONE ROSTER SIDEBAR HERE -->
           <aside class="members-card" aria-label="Household members">
             <div class="members-header-top">
               <h2 class="members-title">Household members</h2>
@@ -202,22 +202,6 @@
     </div>
   </div>
 
-  <!-- Modal: Record History -->
-  <div id="modal-history" class="modal-overlay">
-    <div class="modal-box" style="max-width: 600px;">
-      <div class="modal-eyebrow">Audit Log</div>
-      <div class="modal-title">Record History</div>
-      <div class="modal-desc" id="history-record-name"></div>
-      <div id="history-list" style="max-height: 300px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; padding: 10px; background: var(--cream);">
-        <!-- Injected by JS -->
-      </div>
-      <div class="modal-footer">
-        <div class="modal-footer-text">Audit logs are stored securely on this device.</div>
-        <div class="modal-actions"><button class="btn btn-secondary" onclick="hideModal('modal-history')">Close</button></div>
-      </div>
-    </div>
-  </div>
-
   <script src="js/database.js"></script>
   <script src="js/app.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -231,6 +215,20 @@
 
     // --- UTILS ---
     function escapeAddHtml(value) { return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+    
+    // FIXED: Added the missing function to determine the barangay
+    function resolveHouseholdBarangay(selectedBrgy) {
+      const role = localStorage.getItem('relay-role') || 'Barangay Official';
+      const workspace = localStorage.getItem('relay-workspace') || 'Barangay San Miguel';
+      const isCityWideAdmin = role === 'Admin' && workspace === 'City-Wide Administration';
+      
+      if (isCityWideAdmin) {
+        if (!selectedBrgy) return { ok: false, error: 'Please select a Barangay.' };
+        return { ok: true, barangay: selectedBrgy };
+      } else {
+        return { ok: true, barangay: workspace.replace(/^Barangay\s+/i, '').trim() };
+      }
+    }
 
     // --- INITIALIZATION ---
     document.addEventListener('DOMContentLoaded', () => {
@@ -525,6 +523,7 @@
 
     function persistHouseholdRecord() {
       document.getElementById('hh-error').style.display = 'none';
+      
       const selectedBrgy = document.getElementById('hh-barangay') ? document.getElementById('hh-barangay').value : '';
       const brgyResult = resolveHouseholdBarangay(selectedBrgy);
       if (!brgyResult.ok) { showFormError(brgyResult.error); return null; }
@@ -559,12 +558,12 @@
 
       if (!isEditMode) {
         localStorage.setItem(`record_${recordData.id}`, 'Unverified');
-        addAuditLog(recordData.id, 'Record Created', `Household head: ${head}. Status: Unverified.`);
+        if (typeof addAuditLog === 'function') addAuditLog(recordData.id, 'Record Created', `Household head: ${head}. Status: Unverified.`);
       } else {
-        addAuditLog(recordData.id, 'Record Updated', `Changes saved to household record.`);
+        if (typeof addAuditLog === 'function') addAuditLog(recordData.id, 'Record Updated', `Changes saved to household record.`);
       }
 
-      sessionStorage.removeItem('notifs-read');
+      if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem('notifs-read');
       return { newId: recordData.id, head };
     }
 
@@ -579,17 +578,27 @@
     }
 
     function saveAndAddAnotherHousehold() {
-      const saved = persistHouseholdRecord();
-      if (!saved) return;
-      resetFormForAnotherHousehold();
-      showFormSuccess(`Saved ${saved.head} (${saved.newId}). You can now enter another household.`);
+      try {
+        const saved = persistHouseholdRecord();
+        if (!saved) return;
+        resetFormForAnotherHousehold();
+        showFormSuccess(`Saved ${saved.head} (${saved.newId}). You can now enter another household.`);
+      } catch (err) {
+        alert("JavaScript Error: " + err.message);
+        console.error(err);
+      }
     }
 
     function handleAddHousehold(event) {
       event.preventDefault();
-      const saved = persistHouseholdRecord();
-      if (!saved) return;
-      window.location.href = 'records.html';
+      try {
+        const saved = persistHouseholdRecord();
+        if (!saved) return;
+        window.location.href = 'records.html';
+      } catch (err) {
+        alert("JavaScript Error: " + err.message);
+        console.error(err);
+      }
     }
 
     // --- EXACT DUPLICATE MATCHING LOGIC ---
@@ -600,28 +609,25 @@
       const addrRaw = (document.getElementById('hh-address')?.value || '').trim();
       const brgyRaw = getEffectiveBarangaySelection();
 
-      if (!headRaw || typeof normalizeDupKeyPart !== 'function') { warnEl.style.display = 'none'; return; }
+      if (!headRaw) { warnEl.style.display = 'none'; return; }
       
       const pool = typeof getAllActiveHouseholds === 'function' && typeof households !== 'undefined' ? getAllActiveHouseholds(households) : [];
       
       const matches = pool.filter(other => {
         if (!other || (isEditMode && other.id === editingId)) return false;
         
-        // 1. EXACT FULL NAME MATCH
-        const otherHead = normalizeDupKeyPart(other.head);
-        if (normalizeDupKeyPart(headRaw) !== otherHead) return false;
+        const otherHead = String(other.head || '').toLowerCase().trim();
+        if (headRaw.toLowerCase() !== otherHead) return false;
 
-        // 2. EXACT BARANGAY MATCH
-        const otherBrgy = normalizeDupKeyPart(other.barangay);
-        const sameBrgy = !normalizeDupKeyPart(brgyRaw) || !otherBrgy || otherBrgy === normalizeDupKeyPart(brgyRaw);
+        const otherBrgy = String(other.barangay || '').toLowerCase().trim();
+        const sameBrgy = !brgyRaw || !otherBrgy || otherBrgy === brgyRaw.toLowerCase();
         if (!sameBrgy) return false;
 
-        // 3. EXACT PUROK & ADDRESS MATCH
-        const otherPurok = normalizeDupKeyPart(other.purok);
-        const otherAddr = normalizeDupKeyPart(other.address);
+        const otherPurok = String(other.purok || '').toLowerCase().trim();
+        const otherAddr = String(other.address || '').toLowerCase().trim();
         
-        const purokMatch = purokRaw && otherPurok && normalizeDupKeyPart(purokRaw) === otherPurok;
-        const addrMatch = addrRaw && otherAddr && normalizeDupKeyPart(addrRaw) === otherAddr;
+        const purokMatch = purokRaw && otherPurok && purokRaw.toLowerCase() === otherPurok;
+        const addrMatch = addrRaw && otherAddr && addrRaw.toLowerCase() === otherAddr;
 
         return purokMatch && addrMatch;
       });
