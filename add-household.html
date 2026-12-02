@@ -541,6 +541,15 @@
       if (!firstVulnName) { showFormError('Please enter the vulnerable household member name.'); return null; }
       if (!firstVuln.sex) { showFormError('Please select the sex for the vulnerable member.'); return null; }
 
+      // Duplicate guard: same head + same members as an existing household
+      const dupMatches = getCurrentDuplicateMatches();
+      if (dupMatches.length > 0) {
+        const ids = dupMatches.map(m => m.id).join(', ');
+        const proceed = confirm(`Possible duplicate: ${ids} has the same household head and the same family members.\n\nPress OK to save anyway, or Cancel to go back and review.`);
+        if (!proceed) { checkPotentialDuplicatesWhileTyping(); return null; }
+        addAuditLog(dupMatches[0].id, 'Duplicate Warning Overridden', `Saved "${head}" household despite a match with ${ids}.`);
+      }
+
       const residents = getCombinedHouseholdResidents();
       const membersPayload = residents.map(r => r.raw);
       
@@ -602,42 +611,23 @@
       }
     }
 
-    // --- EXACT DUPLICATE MATCHING LOGIC (Head + Members match, IGNORE address) ---
+    // --- DUPLICATE CHECK (rule lives in app.js: findExactDuplicateHouseholds) ---
+    // Duplicate = same household head name AND exactly the same member names.
+    // Same surname with different members is left alone. Address is ignored.
+    function getCurrentDuplicateMatches() {
+      const head = (document.getElementById('hh-head')?.value || '').trim();
+      const memberNames = getCombinedHouseholdResidents().map(r => r.name);
+      return findExactDuplicateHouseholds(head, memberNames, isEditMode ? editingId : null);
+    }
+
     function checkPotentialDuplicatesWhileTyping() {
       const warnEl = document.getElementById('hh-dup-warning'); if (!warnEl) return;
-      const headRaw = (document.getElementById('hh-head')?.value || '').trim().toLowerCase();
-      
-      if (!headRaw) { warnEl.style.display = 'none'; return; }
-      
-      // Get current members typed in the form
-      const currentResidents = getCombinedHouseholdResidents();
-      const currentMemberNames = currentResidents.map(r => r.name.toLowerCase().trim()).sort();
-
-      const pool = typeof getAllActiveHouseholds === 'function' && typeof households !== 'undefined' ? getAllActiveHouseholds(households) : [];
-      
-      const matches = pool.filter(other => {
-        if (!other || (isEditMode && other.id === editingId)) return false;
-        
-        // 1. Check if household head matches exactly
-        const otherHead = String(other.head || '').toLowerCase().trim();
-        if (headRaw !== otherHead) return false;
-
-        // 2. Check if family members match exactly (ignoring address)
-        let otherMemberNames = [];
-        if (other.members && Array.isArray(other.members)) {
-            otherMemberNames = other.members.map(m => String(m.name || '').toLowerCase().trim()).sort();
-        }
-        
-        // Compare member arrays
-        const membersMatch = JSON.stringify(currentMemberNames) === JSON.stringify(otherMemberNames);
-
-        return membersMatch; // If head matches and members match, it's a duplicate
-      });
+      const matches = getCurrentDuplicateMatches();
 
       if (matches.length === 0) { warnEl.style.display = 'none'; return; }
-      const summary = matches.map(m => `${escapeAddHtml(m.head)} (${escapeAddHtml(m.id)})`).join(', ');
+      const summary = matches.map(m => `${escapeAddHtml(m.head)} household (${escapeAddHtml(m.id)})`).join(', ');
       warnEl.style.display = 'block';
-      warnEl.innerHTML = `<strong>Possible duplicate found:</strong> ${summary} with the same family members. Review existing records if needed, or continue.`;
+      warnEl.innerHTML = `<strong>Possible duplicate:</strong> ${summary} has the same head and the same family members. Review that record before saving.`;
     }
   </script>
 </body>
