@@ -722,6 +722,9 @@ function executeDeleteHouseholdRecord(hhId) {
     generateNotifications();
   }
 
+  // NEW: Add Audit Log
+  addAuditLog(hhId, 'Record Deleted', `Household record was removed from the system.`);
+
   return true;
 }
 
@@ -1169,6 +1172,7 @@ function confirmImportRecords() {
     };
     localStorage.setItem(`record_${uniqueId}`, 'Unverified');
     appendRecordHistory(uniqueId, { action: 'IMPORTED_RECORD', source: sourceTag });
+    addAuditLog(uniqueId, 'Record Imported', `Imported from file: ${sourceTag}. Status: Unverified.`);
     importedCount++;
   });
 
@@ -1706,6 +1710,9 @@ function saveVerification() {
     localStorage.setItem('offline_queue', JSON.stringify(offlineQueue));
   }
 
+  // NEW: Add Audit Log
+  addAuditLog(recordId, 'Status Changed', `Verification status updated to ${selectedStatus}.`);
+
   window.location.href = 'records.html';
 }
 
@@ -1777,4 +1784,16 @@ function initNetworkListener() {
   updateStatus();
   window.addEventListener('online', updateStatus);
   window.addEventListener('offline', updateStatus);
+}
+
+// =========================================
+// NEW: GLOBAL AUDIT LOGGING FUNCTION
+// =========================================
+function addAuditLog(recordId, action, details = "") {
+  const user = localStorage.getItem('relay-user') || 'System User';
+  const timestamp = new Date().toISOString();
+  
+  let logs = JSON.parse(localStorage.getItem(`audit_log_${recordId}`)) || [];
+  logs.unshift({ timestamp, user, action, details });
+  localStorage.setItem(`audit_log_${recordId}`, JSON.stringify(logs));
 }
