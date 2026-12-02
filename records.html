@@ -208,6 +208,10 @@
             <td>
               <div class="action-group">
                 <button type="button" class="btn btn-secondary btn-verify-action" style="padding: 6px 12px; font-size: 12px;">Review</button>
+                
+                <!-- THE EDIT BUTTON IS HERE -->
+                <a href="add-household.html?id=${escapeRecHtml(hh.id)}" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;">Edit</a>
+                
                 ${hasDups ? `<button type="button" class="btn-dup-hh" onclick="resolveRowDuplicates('${escapeRecHtml(hh.id)}')">Resolve dup</button>` : ''}
                 <button type="button" class="btn-delete-hh" onclick="deleteHouseholdRecord('${escapeRecHtml(hh.id)}', renderRecordsPage)">Delete</button>
               </div>
