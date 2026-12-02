@@ -58,9 +58,14 @@
     </nav>
     <div class="sidebar-footer">
       <div class="status-card"><div class="status-title"><div class="status-dot"></div> System operational</div>Last synced at 09:42<br>Household records up to date</div>
-      <nav class="sidebar-nav" style="margin-top: 12px;"><a href="settings.html"><span class="nav-icon">⚙</span> Settings</a><a href="help.html"><span class="nav-icon">?</span> Help & support</a></nav>
+      <nav class="sidebar-nav" style="margin-top: 12px;">
+        <a href="users.html" id="nav-users" style="display: none;"><span class="nav-icon">👤</span> Manage Users</a>
+        <a href="settings.html"><span class="nav-icon">⚙</span> Settings</a>
+        <a href="help.html"><span class="nav-icon">?</span> Help & support</a>
+      </nav>
     </div>
   </aside>
+  
   <main class="main-content">
     <header class="topbar">
       <div class="topbar-left">
@@ -68,14 +73,17 @@
         <div class="search-bar"><span>🔍</span> Search households, puroks, records...</div>
       </div>
       <div class="topbar-right">
-        <span>🔔</span>
+        <span class="demo-badge">DEMO WORKSPACE</span><span>🔔</span>
         <div class="user-profile"><div class="user-info"><div class="user-name">Loading...</div><div class="user-role">Loading...</div></div></div>
       </div>
     </header>
+    
+    <!-- ONLY ONE PAGE HEADER HERE -->
     <div class="page-header">
       <div><h1>Add household</h1><p>Register a new household record as Unverified for validation.</p></div>
       <div><a href="records.html" class="btn btn-secondary">Back to records</a></div>
     </div>
+    
     <div class="page-body">
       <form id="add-hh-form" onsubmit="handleAddHousehold(event)">
         <div class="add-hh-layout">
@@ -156,6 +164,7 @@
             </div>
           </div>
 
+          <!-- ONE ROSTER SIDEBAR HERE -->
           <aside class="members-card" aria-label="Household members">
             <div class="members-header-top">
               <h2 class="members-title">Household members</h2>
@@ -265,8 +274,8 @@
       isEditMode = true;
       editingId = id;
 
-      document.getElementById('page-title').textContent = 'Edit household';
-      document.getElementById('page-subtitle').textContent = `Updating record ${id}`;
+      document.querySelector('.page-header h1').textContent = 'Edit household';
+      document.querySelector('.page-header p').textContent = `Updating record ${id}`;
       document.getElementById('btn-save-main').textContent = 'Save Changes';
       document.getElementById('btn-save-another').style.display = 'none';
 
@@ -598,7 +607,7 @@
       const matches = pool.filter(other => {
         if (!other || (isEditMode && other.id === editingId)) return false;
         
-        // 1. EXACT FULL NAME MATCH (Ignores same last names like "Ana Cruz" vs "Leo Cruz")
+        // 1. EXACT FULL NAME MATCH
         const otherHead = normalizeDupKeyPart(other.head);
         if (normalizeDupKeyPart(headRaw) !== otherHead) return false;
 
