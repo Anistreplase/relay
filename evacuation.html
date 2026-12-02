@@ -143,6 +143,9 @@
         localStorage.setItem('offline_queue', JSON.stringify(offlineQueue));
       }
 
+      // NEW: Add Audit Log
+      addAuditLog(hhId, 'Evacuation Update', `Status changed to ${newStatus}.`);
+
       renderEvacuationPage();
 
       const toast = document.getElementById('evac-toast');
