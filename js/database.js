@@ -111,3 +111,16 @@ const households = {
     ]
   }
 };
+
+// =========================================
+// DEFAULT USER ACCOUNTS (Manage users page)
+// =========================================
+const DEFAULT_RELAY_USERS = [
+  { id: "USR-01", name: "City DRRM Administrator", email: "admin@relay.gov.ph", role: "Admin", workspace: "City-Wide Administration", barangay: "", purok: "All", status: "Active" },
+  { id: "USR-02", name: "San Miguel Barangay Official", email: "official@sanmiguel.gov.ph", role: "Barangay Official", workspace: "Barangay San Miguel", barangay: "San Miguel", purok: "All", status: "Active" },
+  { id: "USR-03", name: "San Miguel Purok Officer", email: "purok@sanmiguel.gov.ph", role: "Purok Officer", workspace: "Barangay San Miguel", barangay: "San Miguel", purok: "Purok 3", status: "Active" },
+  { id: "USR-04", name: "Tibanga Barangay Official", email: "official@tibanga.gov.ph", role: "Barangay Official", workspace: "Barangay Tibanga", barangay: "Tibanga", purok: "All", status: "Active" },
+  { id: "USR-05", name: "Tibanga Purok Officer", email: "purok@tibanga.gov.ph", role: "Purok Officer", workspace: "Barangay Tibanga", barangay: "Tibanga", purok: "Purok 2", status: "Active" },
+  { id: "USR-06", name: "Saray Barangay Official", email: "official@saray.gov.ph", role: "Barangay Official", workspace: "Barangay Saray", barangay: "Saray", purok: "All", status: "Active" },
+  { id: "USR-07", name: "Saray Purok Officer", email: "purok@saray.gov.ph", role: "Purok Officer", workspace: "Barangay Saray", barangay: "Saray", purok: "Purok 4", status: "Active" }
+];
